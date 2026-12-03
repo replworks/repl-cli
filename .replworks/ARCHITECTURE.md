@@ -57,6 +57,7 @@ Command Interface
  │                       Preserved Block Reader, Difference Calculator
  ├─ Skills Sync Coordinator → Project Workspace (Read+Write), Skill Provider
  ├─ Next Coordinator   → Project Workspace (Read), Task Ledger Reader, Definition Locator
+ ├─ Task Coordinator   → Project Workspace (Read), Definition Locator
  └─ Show Coordinator   → Project Workspace (Read), Definition Locator
 
 Rule Evaluator → Preserved Block Reader
@@ -75,6 +76,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
   - Recognize the command and its options.
   - Reject an unknown command or option before any coordinator runs.
   - Validate the arguments of show against the identifier forms owned by the Definition Locator, reject no argument or a non-identifier argument before any coordinator runs, and pass the distinct identifiers in given order.
+  - Validate the arguments of task: reject no argument, more than one argument, or an argument that is not a task ID before any coordinator runs, and pass the task ID.
   - Resolve the base branch name for check (the given value, otherwise the default defined in PRODUCT_SPEC.md).
   - Use the single canonical AGENTS.md source for init and sync without reading stdin.
   - Produce assistance output (usage help and similar) itself, without a coordinator.
@@ -357,9 +359,10 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
 - Responsibilities:
   - Read the TASKS.md fact. Record an execution error and stop when it is `Absent` or `Failed`; read no other document.
   - Ask the Task Ledger Reader for the first incomplete task ID. When there is none, return an Outcome with no task.
-  - Ask the Definition Locator for the next task's Definition Excerpt and for the References in that excerpt, excluding the task's own identifier.
+  - Ask the Definition Locator for the next task's Definition Excerpt, for the References in that excerpt, excluding the task's own identifier, and for the Section References in that excerpt.
   - Read each defining document needed by those References at most once, in the order PRODUCT_SPEC.md, ARCHITECTURE.md, TASKS.md (already read).
   - For each Reference in first-reference order: when its defining document is `Present`, ask the Definition Locator for its excerpt and record it as found or missing; when `Absent`, record it as missing; when `Failed`, record neither.
+  - When ARCHITECTURE.md is `Present`, ask the Definition Locator for the excerpt of each Section Reference in first-reference order and record it as found; a Section Reference that matches no heading is neither found nor missing.
   - Record each `Failed` document as one execution error, in reading order.
 - Inputs: Request (no options), TASKS.md fact, defining document facts.
 - Outputs: Outcome with the task excerpt or none, ordered found excerpts, ordered missing identifiers, and execution errors.
@@ -385,15 +388,30 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
 ### C19. Definition Locator
 
 - Responsibilities:
-  - Own the identifier forms, the defining document of each form, the definition line forms, the Definition Excerpt boundaries, and the Reference grammar, including `<A> through <B>` ranges, all as defined in PRODUCT_SPEC.md.
+  - Own the identifier forms, the defining document of each form, the definition line forms, the Definition Excerpt boundaries, and the Reference grammar, including `<A> through <B>` ranges, and the Section Reference grammar, all as defined in PRODUCT_SPEC.md.
   - Recognize T definition lines through the Task Entry grammar of the Task Ledger Reader.
   - Given a defining document text and an identifier, return the excerpt of the first definition line with its line number, or not found.
   - Given an excerpt text and the texts of the defining documents that are `Present`, return the distinct References in first-reference order. A range expands, at its position, to the defined identifiers between its endpoints in ascending number order.
+  - Given an excerpt text, return the distinct Section References in first-reference order; given an ARCHITECTURE.md text and a title, return the section excerpt with its line number, or not found.
 - Inputs: identifier, document texts, excerpt text.
 - Outputs: `(identifier, line number, excerpt lines) | not found`; ordered distinct identifiers.
 - Ownership boundaries:
-  - Owns definition lookup and reference extraction for next and show.
+  - Owns definition lookup and reference extraction for next, task, and show.
   - Does not decide what is a violation (that is the Rule Evaluator), does no I/O. Is pure.
+
+### C20. Task Coordinator
+
+- Responsibilities:
+  - Receive the given task ID, already validated by the Command Interface.
+  - Read the TASKS.md fact. Record an execution error and stop when it is `Absent` or `Failed`; read no other document.
+  - Ask the Definition Locator for the given task's Definition Excerpt, whatever its completion state. When it is not found, record the task ID as missing and stop; read no other document.
+  - Resolve the References and Section References of that excerpt exactly as the Next Coordinator does.
+- Inputs: Request with one task ID, TASKS.md fact, defining document facts.
+- Outputs: Outcome with the task excerpt or none, ordered found excerpts, ordered missing identifiers, and execution errors.
+- Ownership boundaries:
+  - Owns the selection and order of facts for task.
+  - Holds only the Workspace `Read` capability.
+  - Does not recognize identifiers or excerpts itself, write, or print.
 
 ## 5. Component Responsibilities (summary)
 
@@ -426,7 +444,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
 - Pure components (Document Line Classifier, Task Ledger Reader, Unverified Mark Scanner, Rule Evaluator, Difference Calculator, Preserved Block Reader, Definition Locator) never perform I/O and never read time, environment, or global state.
 - The Rule Evaluator decides what is a violation. Coordinators decide what is an execution error. Neither does the other's job.
 - The Command Interface never inspects facts; it only renders Outcomes.
-- Status, Check, Next, and Show Coordinators never receive the Workspace `Write` capability.
+- Status, Check, Next, Task, and Show Coordinators never receive the Workspace `Write` capability.
 - No component outside the Canonical Document Provider knows the source representation of the Canonical Text.
 
 ## 7. Data Flow
@@ -512,6 +530,20 @@ Request → Next Coordinator
   → Outcome(task, definitions, missing, errors) → Command Interface
 ```
 
+### task
+
+```text
+Request(task ID) → Task Coordinator
+  Workspace Read(TASKS.md) → fact
+  [Absent | Failed] → Outcome(error)
+  [Present] → Definition Locator → task excerpt
+    [not found] → Outcome(missing task ID)
+    Definition Locator → References, Section References
+    Workspace Read × needed defining documents → facts
+    Definition Locator × References, Section References → found excerpts | missing
+  → Outcome(task, definitions, missing, errors) → Command Interface
+```
+
 ### show
 
 ```text
@@ -525,6 +557,8 @@ Request(identifiers) → Show Coordinator
 
 - show: 2 when at least one execution error exists, otherwise 1 when at least one identifier is missing, otherwise 0.
 - show with no argument, or with no identifier among its arguments: one error line and 2, without running the Show Coordinator. With some identifiers among the arguments: the Show Coordinator runs for those identifiers, the error line is added, and the exit code is 2.
+- task: 2 when at least one execution error exists, otherwise 1 when the task ID is missing, otherwise 0.
+- task with no argument, more than one argument, or a non-task-ID argument: one error line and 2, without running the Task Coordinator.
 - init, status, next, sync, skills sync: 2 when the Outcome has at least one execution error, otherwise 0.
 - check: 2 when at least one execution error exists, otherwise 1 when at least one violation exists, otherwise 0.
 - Unknown command or option: one error line and 2.
@@ -537,6 +571,7 @@ Request(identifiers) → Show Coordinator
 - sync: an up-to-date indication, or the difference lines, helper-script state line when changed, followed by any error line.
 - sync difference lines: removed lines are red and added lines are green for terminal output; non-terminal output is plain.
 - next: the task excerpt lines or a no-incomplete-task indication, then each found excerpt, then one line per missing identifier, then any error lines. Each excerpt is preceded by one line containing its identifier, path, and line number.
+- task: the task excerpt lines, or one line containing the missing task ID; then as next.
 - show: each found excerpt in given order, each preceded by one line containing its identifier, path, and line number, then one line per missing identifier, then any error lines.
 - skills sync: one line per skill containing the skill name, the path, and created, replaced, or up to date; then any error lines.
 - When `--json` is given, the Command Interface renders the Outcome as one compact JSON object following the schema in User Interface / JSON Output in PRODUCT_SPEC.md instead of the lines above; the exit status mapping is unchanged.
@@ -574,9 +609,9 @@ Request(identifiers) → Show Coordinator
 | Replacement fails (sync)                                      | Project Workspace                           | Sync Coordinator   | Execution error. The difference is still reported                                                                       |
 | AGENTS.md block opening line without closing line (sync)     | Preserved Block Reader                      | Sync Coordinator   | Execution error with the line number, no write                                                                          |
 | AGENTS.md block opening line without closing line (check)    | Preserved Block Reader                      | Rule Evaluator     | agents-canonical violation with the line number                                                                         |
-| TASKS.md absent or unreadable (next)                          | Project Workspace                           | Next Coordinator   | Execution error. No other document is read                                                                              |
-| A defining document absent (next, show)                       | Project Workspace                           | Next or Show Coordinator | Not an error. Its identifiers are missing                                                                         |
-| A defining document unreadable (next, show)                   | Project Workspace                           | Next or Show Coordinator | Execution error. Its identifiers are neither found nor missing                                                    |
+| TASKS.md absent or unreadable (next, task)                    | Project Workspace                           | Next or Task Coordinator | Execution error. No other document is read                                                                              |
+| A defining document absent (next, task, show)                 | Project Workspace                           | Next, Task, or Show Coordinator | Not an error. Its identifiers are missing                                                                         |
+| A defining document unreadable (next, task, show)             | Project Workspace                           | Next, Task, or Show Coordinator | Execution error. Its identifiers are neither found nor missing                                                    |
 | Malformed task or heading lines                               | Task Ledger Reader, Unverified Mark Scanner | Same components    | Ignored. Parsing never fails                                                                                            |
 | A skill file cannot be obtained                               | Skill Provider                              | Skills Sync Coordinator | No write; one error line per failed skill; exit 2                                                                |
 | A local skill file cannot be read                             | Project Workspace                           | Skills Sync Coordinator | Stop; skills installed before the failure are reported; one error line; exit 2                                   |
@@ -590,7 +625,7 @@ Request(identifiers) → Show Coordinator
 
 - No rule registry, plug-in mechanism, or user-defined rules.
 - No interpretation of document content beyond: presence, exact text, Task Entries, heading Marks, AGENTS.md Preserved Blocks, identifier definitions, and References.
-- No lookup of sections that have no identifier, and no transitive expansion of References found inside referenced excerpts.
+- No lookup of sections other than the identifier sections and the Section References defined in PRODUCT_SPEC.md, and no transitive expansion of References found inside referenced excerpts.
 - No caching of the Canonical Text, and no fallback source for it, across invocations.
 - No rollback or transaction across multiple writes.
 - No automatic repair of rule violations by check.

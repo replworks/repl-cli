@@ -389,3 +389,14 @@
     - repl check resolves indented definitions and SCR and UF identifiers.
     - make check passes.
 
+- [ ] T-036 Show a named task and its referenced definitions with repl task
+  - Satisfies: PRODUCT_SPEC.md § Inputs (Section reference); § User Interface / Commands (EL-010); § User Interface / JSON Output (repl task); § Functional Requirements / task (FR-079 through FR-085); § Functional Requirements / all commands (FR-033); § Error Conditions (ERR-011, ERR-013); § User Flows (Flow 6); § Acceptance Criteria (AC-086, AC-092 through AC-096); ARCHITECTURE.md § Components (C1, C17, C19, C20), § Data Flow (task), § Failure Boundaries
+  - External boundary: no
+  - Acceptance criteria:
+    - repl task prints the given task excerpt, whether complete or incomplete, then the referenced excerpts and section excerpts, then one line per missing identifier, and exits with 0.
+    - repl task with an undefined task ID prints one line containing it, reads no other document, and exits with 1.
+    - repl task with no argument, more than one argument, or a non-task-ID argument reads no file, prints one error line, and exits with 2.
+    - repl task without TASKS.md prints one error line, reads no other document, and exits with 2; an unreadable defining document produces one error line, its identifiers are not reported missing, and the exit code is 2.
+    - repl task writes no file and sends no network request.
+    - repl task --json prints the documented object and exits with the same code as text mode.
+    - make check passes.
