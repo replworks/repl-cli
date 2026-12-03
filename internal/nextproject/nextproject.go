@@ -36,6 +36,14 @@ func (c Coordinator) Run() Outcome {
 		return Outcome{}
 	}
 	task, _ := definition.FindTask(id, tasks.Value())
+
+	return Expand(c.Workspace, tasks, task)
+}
+
+// Expand resolves the References and Section References of a task excerpt.
+// tasks is the TASKS.md fact the task was read from; it is not read again.
+func Expand(ws workspace.Workspace, tasks fact.Fact[string], task definition.Excerpt) Outcome {
+	id := task.ID
 	outcome := Outcome{Task: &task}
 
 	needed := map[string]bool{}
@@ -48,7 +56,7 @@ func (c Coordinator) Run() Outcome {
 	if len(sections) > 0 {
 		needed[definition.ArchitecturePath] = true
 	}
-	docs, errs := showproject.ReadDocuments(c.Workspace, needed)
+	docs, errs := showproject.ReadDocuments(ws, needed)
 	docs[definition.TasksPath] = tasks
 	outcome.Errors = errs
 

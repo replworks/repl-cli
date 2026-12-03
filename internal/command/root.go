@@ -102,6 +102,7 @@ func (r *runner) newRootCommand() *cobra.Command {
 	root.AddCommand(r.newSkillsCommand())
 	root.AddCommand(r.newShowCommand())
 	root.AddCommand(r.newNextCommand())
+	root.AddCommand(r.newTaskCommand())
 
 	return root
 }

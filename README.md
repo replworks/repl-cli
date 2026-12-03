@@ -27,6 +27,7 @@ repl check         # verify the project against the project rules
 repl sync          # replace AGENTS.md with the canonical AGENTS.md
 repl skills sync   # install or update the five Agent Skills in .claude/skills/
 repl next          # print the next task and the definitions it references
+repl task T-001    # print the given task and the definitions it references
 repl show FR-001   # print the definitions of the given identifiers
 ```
 
@@ -35,13 +36,16 @@ lines.
 
 ## Reading only what a task needs
 
-`repl next` and `repl show` let an AI agent read only the parts of the
+`repl next`, `repl task`, and `repl show` let an AI agent read only the parts of the
 authoritative documents that a task needs, instead of the whole documents.
 
 - `repl next` prints the first incomplete task in `.replworks/TASKS.md`, then
   the definition of each identifier the task references, including every
   identifier in a range such as `AC-010 through AC-014`. Identifiers that have
   no definition are listed at the end.
+- `repl task <task ID>` prints the given task, whether complete or not, and
+  the definitions it references, in the same form as `repl next`. It exits
+  with 1 when the task has no definition.
 - `repl show <identifier>...` prints the definitions of the given identifiers
   in the given order. It exits with 1 when an identifier has no definition.
 
@@ -51,10 +55,11 @@ ARCHITECTURE.md).
 
 ```sh
 repl next --json
+repl task T-041 --json
 repl show C4 AR-05 --json
 ```
 
-Both commands only read files and send no network request.
+These commands only read files and send no network request.
 
 ## Agent Skills
 
