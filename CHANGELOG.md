@@ -1,5 +1,15 @@
 # Release Notes
 
+## v0.8.1 - 2026-12-03
+
+### What's Changed
+
+* chore(agents): sync AGENTS.md with the canonical document by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/53
+* docs(readme): document repl next and repl show by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/54
+* feat: resolve nested elements, screens, user flows, and architecture sections (T-035) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/55
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.8.0...v0.8.1
+
 ## v0.8.0 - 2026-11-18
 
 ### What's Changed
