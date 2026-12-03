@@ -65,7 +65,7 @@
 - Defining document: TASKS.md for T identifiers; PRODUCT_SPEC.md for FR, EL, ERR, AC, UF, and SCR identifiers; ARCHITECTURE.md for C and AR identifiers.
 - Definition line: a line outside any fenced code block in the defining document that is, for a T identifier, a task entry whose task ID equals the identifier; for an FR, EL, ERR, AC, or AR identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>: `; for a UF identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>` and then `: ` or a space; for a C identifier, a line that starts with `### <identifier>. `; for an SCR identifier, a line that starts with `### <identifier> `.
 - Definition excerpt: for a C or SCR identifier, the definition line and every following line up to, but not including, the next line outside a fenced code block that starts with one to three `#` characters followed by a space, or the end of the text, without trailing empty lines; for any other identifier, the definition line and every immediately following line that is indented more than the definition line (starts with more spaces or tabs than it). When an identifier has more than one definition line, the first one is used. The excerpt keeps each line's text exactly.
-- Section reference: in a line of the next task's excerpt that contains `ARCHITECTURE.md`, a text in double quotes after it that equals, after trimming, the title of a heading of level 2 or 3 in ARCHITECTURE.md. Its excerpt is that heading line and every following line up to, but not including, the next heading of level 1 to 3 outside a fenced code block, without trailing empty lines.
+- Section reference: in a line of the task excerpt printed by repl next or repl task that contains `ARCHITECTURE.md`, a text in double quotes after it that equals, after trimming, the title of a heading of level 2 or 3 in ARCHITECTURE.md. Its excerpt is that heading line and every following line up to, but not including, the next heading of level 1 to 3 outside a fenced code block, without trailing empty lines.
 - Reference: an occurrence of an identifier outside any fenced code block, with no ASCII letter, digit, or `-` immediately before or after it. The text `<A> through <B>`, where A and B are identifiers of the same form and the number of A is lower than the number of B, also references every identifier of that form whose number lies between them and that has a definition line.
 - Next task: the first incomplete task in TASKS.md order.
 - Expected AGENTS.md: the canonical AGENTS.md content when AGENTS.md contains no preserved block. Otherwise the canonical AGENTS.md content, ending with a line break, followed by each preserved block in its AGENTS.md order, each preceded by one empty line and followed by a line break.
@@ -156,6 +156,11 @@
   - Input: one or more identifiers.
   - Output: the definition excerpt of each given identifier, in the given order; one line per given identifier that has no definition line; one line per execution error.
   - Exit: 0 when every identifier has a definition line and no execution error exists, 1 when at least one identifier has no definition line and no execution error exists, 2 when at least one execution error exists.
+- EL-010: repl task <task ID>
+  - Purpose: show a given task and the definitions of the identifiers it references.
+  - Input: one task ID.
+  - Output: the definition excerpt of the given task; then the definition excerpt of each identifier referenced in the task's excerpt, other than the task itself; then the excerpt of each section reference; then one line per referenced identifier that has no definition line; one line per execution error. When the task ID has no definition line, one line containing it instead of the excerpts.
+  - Exit: 0 when the task has a definition line and no execution error exists, 1 when the task has no definition line and no execution error exists, 2 when at least one execution error exists.
 
 ### JSON Output
 
@@ -177,6 +182,7 @@ Objects per command:
 - repl skills sync: `{"items": [{"name": <string>, "path": <string>, "state": "created" | "replaced" | "up to date"}, ...], "errors": [<string>, ...]}` — items are in the fixed skill order.
 - repl next: `{"task": <definition> | null, "definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — `task` is null when no incomplete task exists or TASKS.md cannot be read; definitions and missing identifiers are in the order of their first reference in the task excerpt.
 - repl show: `{"definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — definitions and missing identifiers are in the given order.
+- repl task: `{"task": <definition> | null, "definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — `task` is null when the task has no definition line or TASKS.md cannot be read; `missing` then contains the task ID; definitions and missing identifiers are otherwise in the order of their first reference in the task excerpt.
 - `<definition>`: `{"id": <string>, "path": <string>, "line": <integer>, "text": <string>}` — `path` is the defining document relative to the project directory, `line` is the 1-based number of the definition line, and `text` is the definition excerpt with lines joined by a line feed and no trailing line break.
 
 ### Rule Identifiers
@@ -275,10 +281,20 @@ Objects per command:
 - FR-074: repl show MUST exit with code 0 when every given identifier has a definition line and no execution error exists, 1 when at least one given identifier has no definition line and no execution error exists, and 2 when at least one execution error exists.
 - FR-075: repl show MUST NOT modify any file.
 
+### task
+
+- FR-079: repl task MUST print the definition excerpt of the given task, whatever its completion state.
+- FR-080: repl task MUST print, after the task excerpt, the definition excerpt of each distinct identifier referenced in the task's excerpt, except the task's own identifier, in the order of first reference, and then the excerpt of each distinct section reference, as repl next does (FR-066, FR-078).
+- FR-081: repl task MUST print one line per distinct referenced identifier that has no definition line, containing that identifier. Such an identifier MUST NOT change the exit code.
+- FR-082: When the given task ID has no definition line, repl task MUST print one line containing that task ID, MUST NOT read any other document, and MUST exit with code 1.
+- FR-083: When a defining document is absent, repl task MUST treat every identifier it defines as having no definition line. When a defining document other than TASKS.md cannot be read, repl task MUST report one execution error for that document and MUST NOT report its identifiers as having no definition line.
+- FR-084: repl task MUST NOT modify any file.
+- FR-085: When repl task is given --json, it MUST print {"task": <definition> | null, "definitions": [...], "missing": [...], "errors": [...]} as defined in User Interface / JSON Output.
+
 ### all commands
 
 - FR-032: Every command MUST operate only on the project directory.
-- FR-033: repl-cli MUST NOT access any network resource other than the canonical AGENTS.md document, the helper script, and the five skill URLs. Each command MUST request only the addresses its function requires: init and sync request the canonical AGENTS.md document and the helper script URL; check requests only the canonical AGENTS.md document; skills sync requests only the five skill URLs; status, next, and show request none.
+- FR-033: repl-cli MUST NOT access any network resource other than the canonical AGENTS.md document, the helper script, and the five skill URLs. Each command MUST request only the addresses its function requires: init and sync request the canonical AGENTS.md document and the helper script URL; check requests only the canonical AGENTS.md document; skills sync requests only the five skill URLs; status, next, show, and task request none.
 - FR-034: Only repl init, repl sync, and repl skills sync MUST write files.
 - FR-053: Every command other than repl skills sync MUST NOT create, modify, or delete anything under `.claude/`.
 - FR-054: repl skills sync MUST NOT create, modify, or delete anything under `.claude/` other than the five skill files and their parent directories.
@@ -300,7 +316,7 @@ Objects per command:
 - Flow 3: the user runs repl check in a continuous integration job -> the job fails when the exit code is not 0.
 - Flow 4: the user runs repl sync -> the user reads the difference -> AGENTS.md equals the expected AGENTS.md and the helper script matches its published source.
 - Flow 5: the user runs repl skills sync -> the user reads one line per skill -> the five skill files exist under .claude/skills/ and match their published sources.
-- Flow 6: an agent runs repl next --json -> the agent reads the next task and the definitions it references -> the agent runs repl show for any further identifier it needs.
+- Flow 6: an agent runs repl next --json, or repl task <task ID> --json for a task named by the human -> the agent reads the next task and the definitions it references -> the agent runs repl show for any further identifier it needs.
 
 ## Error Conditions
 
@@ -345,15 +361,19 @@ Objects per command:
   - repl skills sync MUST report the skills that were installed before the failure.
   - repl skills sync MUST print an error line.
   - repl skills sync MUST exit with code 2.
-- ERR-011: TASKS.md does not exist in the working tree, or cannot be read, when repl next runs.
-  - repl next MUST print an error line.
-  - repl next MUST NOT read any other document.
-  - repl next MUST exit with code 2.
+- ERR-011: TASKS.md does not exist in the working tree, or cannot be read, when repl next or repl task runs.
+  - repl next or repl task MUST print an error line.
+  - repl next or repl task MUST NOT read any other document.
+  - repl next or repl task MUST exit with code 2.
 - ERR-012: repl show is given no argument, or an argument that is not an identifier.
   - With no identifier among the arguments, repl show MUST NOT read any file.
   - With at least one identifier among the arguments, repl show MUST still print the excerpts and missing lines of those identifiers.
   - repl show MUST print an error line naming each argument that is not an identifier, or stating that an identifier is required.
   - repl show MUST exit with code 2.
+- ERR-013: repl task is given no argument, more than one argument, or an argument that is not a task ID.
+  - repl task MUST NOT read any file.
+  - repl task MUST print an error line naming the invalid argument, or stating that one task ID is required.
+  - repl task MUST exit with code 2.
 
 ## Non-Goals
 
@@ -449,9 +469,14 @@ Objects per command:
 - AC-083: Given no argument, or the argument foo, when repl show runs, then no file is read, an error line is printed, and the exit code is 2. (ERR-012, EL-009)
 - AC-084: Given a next task that references FR-001 and C3, when repl next --json runs, then stdout parses as {"task": {"id": "T-…", "path": ".replworks/TASKS.md", "line": …, "text": …}, "definitions": [{"id": "FR-001", …}, {"id": "C3", …}], "missing": [], "errors": []} and the exit code is 0. (EL-007, FR-076, EL-008)
 - AC-085: Given a PRODUCT_SPEC.md that defines no FR-999, when repl show FR-999 --json runs, then stdout parses as {"definitions": [], "missing": ["FR-999"], "errors": []} and the exit code is 1. (EL-007, FR-077, EL-009)
-- AC-086: Given repl next or repl show, when it runs, then no file is created, modified, or deleted and no network request is sent. (FR-033, FR-069, FR-075)
+- AC-086: Given repl next, repl show, or repl task, when it runs, then no file is created, modified, or deleted and no network request is sent. (FR-033, FR-069, FR-075, FR-084)
 - AC-087: Given a PRODUCT_SPEC.md with a `### SCR-004 - Detail` section that contains the indented line `    - EL-142: control` followed by a more indented line and then the sibling `    - EL-143: other`, when repl show EL-142 SCR-004 runs, then the output contains the EL-142 line and its more indented line without EL-143, then the SCR-004 section up to the next heading, and the exit code is 0. (FR-070, EL-009)
 - AC-088: Given a PRODUCT_SPEC.md that defines `- UF-001 Deploy: steps`, when repl show UF-001 runs, then the output contains that line and the exit code is 0. (FR-070, EL-009)
 - AC-089: Given a next task whose line contains `ARCHITECTURE.md "Redeploy", "Unknown"` and an ARCHITECTURE.md with a `### Redeploy` section, when repl next --json runs, then the definitions end with {"id": "ARCHITECTURE.md \"Redeploy\"", …} holding that section, "Unknown" appears nowhere, and the exit code is 0. (FR-078, EL-008)
 - AC-090: Given the arguments FR-001 and foo, when repl show runs, then the FR-001 excerpt and an error line naming foo are printed and the exit code is 2. (ERR-012, EL-009)
 - AC-091: Given a PRODUCT_SPEC.md that defines EL-142 only on an indented line and a TASKS.md that references EL-142, when repl check runs, then no line reports EL-142 as unresolved. (FR-056, EL-003)
+- AC-092: Given a TASKS.md whose complete task T-001 references FR-001 and C3, a PRODUCT_SPEC.md that defines FR-001, and an ARCHITECTURE.md with a `### C3. ` section, when repl task T-001 runs, then the output contains the T-001 excerpt, the FR-001 excerpt, and the C3 section, in that order, and the exit code is 0. (FR-079, FR-080, EL-010)
+- AC-093: Given a task that references AC-999 and a PRODUCT_SPEC.md that defines no AC-999, when repl task runs for that task, then one line contains AC-999 and the exit code is 0. (FR-081, EL-010)
+- AC-094: Given a TASKS.md that defines no T-999, when repl task T-999 --json runs, then stdout parses as {"task": null, "definitions": [], "missing": ["T-999"], "errors": []}, no other document is read, and the exit code is 1. (FR-082, FR-085, EL-010)
+- AC-095: Given no argument, the argument FR-001, or the arguments T-001 T-002, when repl task runs, then no file is read, an error line is printed, and the exit code is 2. (ERR-013, EL-010)
+- AC-096: Given an unreadable ARCHITECTURE.md and a task that references C3, when repl task runs for that task, then one execution error line is printed, no line reports C3 as having no definition, and the exit code is 2. (FR-083, EL-010)
