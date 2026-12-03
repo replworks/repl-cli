@@ -61,6 +61,10 @@ repl show C4 AR-05 --json
 
 These commands only read files and send no network request.
 
+The canonical AGENTS.md requires `repl`: agents read a task through these
+commands instead of reading the documents in full, and stop to ask the human
+to install or upgrade `repl` when it is missing or a command is unknown.
+
 ## Agent Skills
 
 Agent Skills are SKILL.md packages that AI agents can load on demand.
