@@ -1,5 +1,16 @@
 # Release Notes
 
+## v0.9.0 - 2026-12-03
+
+### What's Changed
+
+* docs(spec): specify repl task and its architecture (T-036) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/56
+* feat: show a named task and its referenced definitions with repl task (T-036) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/57
+* ci: run macOS verification only for pushes to main and releases by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/58
+* docs(readme): state that the canonical AGENTS.md requires repl by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/59
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.8.1...v0.9.0
+
 ## v0.8.1 - 2026-12-03
 
 ### What's Changed
