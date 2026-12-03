@@ -20,7 +20,7 @@ const (
 var DocumentOrder = []string{ProductSpecPath, ArchitecturePath, TasksPath}
 
 var (
-	identifierPattern = regexp.MustCompile(`^(?:T-[0-9]+|(?:FR|EL|ERR|AC)-[0-9]{3}|C[0-9]+|AR-[0-9]+)$`)
+	identifierPattern = regexp.MustCompile(`^(?:T-[0-9]+|(?:FR|EL|ERR|AC|UF)-[0-9]{3}|SCR-[0-9]{3}[A-Z]?|C[0-9]+|AR-[0-9]+)$`)
 	sectionHeading    = regexp.MustCompile(`^#{1,3} `)
 )
 
@@ -74,16 +74,21 @@ func find(id, path, text string) (Excerpt, bool) {
 		}
 
 		excerpt := Excerpt{ID: id, Path: path, Line: line.Number, Lines: []string{line.Text}}
-		if path == ArchitecturePath && strings.HasPrefix(id, "C") {
+		if isSection(id, path) {
 			excerpt.Lines = append(excerpt.Lines, sectionBody(lines[i+1:])...)
 		} else {
-			excerpt.Lines = append(excerpt.Lines, continuation(lines[i+1:])...)
+			excerpt.Lines = append(excerpt.Lines, continuation(lines[i+1:], indentWidth(line.Text))...)
 		}
 
 		return excerpt, true
 	}
 
 	return Excerpt{}, false
+}
+
+// isSection reports whether id's excerpt is a heading section.
+func isSection(id, path string) bool {
+	return (path == ArchitecturePath && strings.HasPrefix(id, "C")) || strings.HasPrefix(id, "SCR-")
 }
 
 func isDefinition(id, path string, line docline.Line) bool {
@@ -93,15 +98,27 @@ func isDefinition(id, path string, line docline.Line) bool {
 		return ok && entryID == id
 	case path == ArchitecturePath && strings.HasPrefix(id, "C"):
 		return strings.HasPrefix(line.Text, "### "+id+". ")
+	case strings.HasPrefix(id, "SCR-"):
+		return strings.HasPrefix(line.Text, "### "+id+" ")
+	case strings.HasPrefix(id, "UF-"):
+		item := strings.TrimLeft(line.Text, " \t")
+		return strings.HasPrefix(item, "- "+id+": ") || strings.HasPrefix(item, "- "+id+" ")
 	default:
-		return strings.HasPrefix(line.Text, "- "+id+": ")
+		return strings.HasPrefix(strings.TrimLeft(line.Text, " \t"), "- "+id+": ")
 	}
 }
 
-func continuation(lines []docline.Line) []string {
+// indentWidth counts the leading spaces and tabs of text.
+func indentWidth(text string) int {
+	return len(text) - len(strings.TrimLeft(text, " \t"))
+}
+
+// continuation returns the lines that follow a definition line indented by
+// indent and are indented more than it.
+func continuation(lines []docline.Line, indent int) []string {
 	var body []string
 	for _, line := range lines {
-		if !strings.HasPrefix(line.Text, " ") && !strings.HasPrefix(line.Text, "\t") {
+		if indentWidth(line.Text) <= indent {
 			break
 		}
 		body = append(body, line.Text)

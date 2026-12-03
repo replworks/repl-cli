@@ -11,7 +11,7 @@ import (
 
 var (
 	identifierRun = regexp.MustCompile(`[A-Za-z0-9-]+`)
-	formPattern   = regexp.MustCompile(`^(T-|FR-|EL-|ERR-|AC-|C|AR-)([0-9]+)$`)
+	formPattern   = regexp.MustCompile(`^(T-|FR-|EL-|ERR-|AC-|UF-|C|AR-)([0-9]+)$`)
 )
 
 // References returns the distinct identifiers referenced in excerpt, outside

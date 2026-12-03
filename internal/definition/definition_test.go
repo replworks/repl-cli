@@ -131,3 +131,64 @@ func TestFindKeepsTextExactly(t *testing.T) {
 		t.Fatalf("Text() = %q", got.Text())
 	}
 }
+
+const screens = "" +
+	"### SCR-004 - Detail\n" +
+	"\n" +
+	"- Elements:\n" +
+	"    - EL-142: control\n" +
+	"        more about EL-142\n" +
+	"    - EL-143: other\n" +
+	"- UF-001 Deploy: steps\n" +
+	"- UF-002: plain\n" +
+	"### SCR-001B - Sign up\n" +
+	"- body\n"
+
+// AC-087, AC-088: nested elements, screens, and user flows.
+func TestFindNestedScreensAndFlows(t *testing.T) {
+	tests := []struct {
+		id        string
+		wantLine  int
+		wantLines []string
+	}{
+		{"EL-142", 4, []string{"    - EL-142: control", "        more about EL-142"}},
+		{"EL-143", 6, []string{"    - EL-143: other"}},
+		{"SCR-004", 1, []string{"### SCR-004 - Detail", "", "- Elements:", "    - EL-142: control", "        more about EL-142", "    - EL-143: other", "- UF-001 Deploy: steps", "- UF-002: plain"}},
+		{"SCR-001B", 9, []string{"### SCR-001B - Sign up", "- body"}},
+		{"UF-001", 7, []string{"- UF-001 Deploy: steps"}},
+		{"UF-002", 8, []string{"- UF-002: plain"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id, func(t *testing.T) {
+			if !Valid(tt.id) || DocumentOf(tt.id) != ProductSpecPath {
+				t.Fatalf("%q is not a PRODUCT_SPEC.md identifier", tt.id)
+			}
+			got, ok := Find(tt.id, screens)
+			if !ok || got.Line != tt.wantLine || !slices.Equal(got.Lines, tt.wantLines) {
+				t.Fatalf("Find(%q) = %+v, %v; want line %d lines %q", tt.id, got, ok, tt.wantLine, tt.wantLines)
+			}
+		})
+	}
+	for _, id := range []string{"SCR-01", "SCR-001ab", "UF-1"} {
+		if Valid(id) {
+			t.Errorf("Valid(%q) = true, want false", id)
+		}
+	}
+}
+
+// AC-089: quoted ARCHITECTURE.md section titles.
+func TestSectionReferencesAndFindSection(t *testing.T) {
+	excerpt := "- [ ] T-001 x\n  - Satisfies: FR-001 \"not architecture\"; ARCHITECTURE.md \"Redeploy\", \" Unknown \", \"Redeploy\"\n"
+	if got := SectionReferences(excerpt); !slices.Equal(got, []string{"Redeploy", "Unknown"}) {
+		t.Fatalf("SectionReferences = %q", got)
+	}
+
+	text := "## Data Flow\n\n### Redeploy\n- step\n\n### Next\n- other\n"
+	got, ok := FindSection("Redeploy", text)
+	if !ok || got.ID != `ARCHITECTURE.md "Redeploy"` || got.Line != 3 || !slices.Equal(got.Lines, []string{"### Redeploy", "- step"}) {
+		t.Fatalf("FindSection = %+v, %v", got, ok)
+	}
+	if _, ok := FindSection("Unknown", text); ok {
+		t.Fatal("FindSection(Unknown) found")
+	}
+}

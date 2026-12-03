@@ -93,7 +93,7 @@ func TestShowReportsMissingWithExitOne(t *testing.T) {
 }
 
 func TestShowRejectsMissingOrInvalidArguments(t *testing.T) {
-	for _, args := range [][]string{{"show"}, {"show", "foo"}, {"show", "FR-001", "foo"}} {
+	for _, args := range [][]string{{"show"}, {"show", "foo"}} {
 		dir := t.TempDir()
 		// An unreadable document proves that no file is read.
 		if err := os.MkdirAll(filepath.Join(dir, ".replworks", "PRODUCT_SPEC.md"), 0o755); err != nil {
@@ -113,6 +113,20 @@ func TestShowRejectsMissingOrInvalidArguments(t *testing.T) {
 		if len(args) > 1 && !strings.Contains(stdout, "foo") {
 			t.Fatalf("%q: stdout = %q, want it to name foo", args, stdout)
 		}
+	}
+}
+
+// AC-090: the identifiers among the arguments are still shown next to the error line.
+func TestShowPrintsValidIdentifiersBesideInvalidArguments(t *testing.T) {
+	t.Chdir(showProject(t))
+
+	code, stdout, _ := runApp(t, "show", "FR-001", "foo")
+
+	if code != 2 {
+		t.Fatalf("exit code = %d, want 2 (stdout = %q)", code, stdout)
+	}
+	if !strings.Contains(stdout, "- FR-001: one") || !strings.Contains(stdout, `repl: not an identifier: "foo"`) {
+		t.Fatalf("stdout = %q, want the FR-001 excerpt and an error line naming foo", stdout)
 	}
 }
 
