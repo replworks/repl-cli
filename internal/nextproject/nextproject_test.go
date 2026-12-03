@@ -96,3 +96,17 @@ func TestRunAbsentDefiningDocumentMakesReferencesMissing(t *testing.T) {
 		t.Fatalf("outcome = %+v", outcome)
 	}
 }
+
+// AC-089: a quoted ARCHITECTURE.md section is printed after the identifiers; an unknown title is ignored.
+func TestRunPrintsQuotedArchitectureSections(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".replworks/TASKS.md", "- [ ] T-001 One\n  - Satisfies: FR-001; ARCHITECTURE.md \"Redeploy\", \"Unknown\"\n")
+	write(t, dir, ".replworks/PRODUCT_SPEC.md", "- FR-001: one\n")
+	write(t, dir, ".replworks/ARCHITECTURE.md", "## Data Flow\n\n### Redeploy\n- step\n")
+
+	outcome := Coordinator{Workspace: workspace.New(dir)}.Run()
+
+	if !slices.Equal(ids(outcome), []string{"FR-001", `ARCHITECTURE.md "Redeploy"`}) || len(outcome.Missing) != 0 || len(outcome.Errors) != 0 {
+		t.Fatalf("outcome = %+v", outcome)
+	}
+}

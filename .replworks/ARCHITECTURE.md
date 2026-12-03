@@ -290,9 +290,9 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
   - **unresolved-reference**
     - Precondition: working TASKS.md text is `Present`. TASKS.md is `Absent` produces no violations; TASKS.md is `Failed` produces no violations and records the failure as an execution error (recorded by the coordinator).
     - A reference is an occurrence of `FR`, `EL`, `ERR`, `AC`, or `C` followed by one or more ASCII digits outside a fenced code block, with a non-identifier character before and after the digits. References are reported by their first appearance line, in TASKS.md line order.
-    - Each FR, EL, ERR, and AC reference requires a definition line `^- <id>: ` in PRODUCT_SPEC.md; each C reference requires a definition line `^### <id>. ` in ARCHITECTURE.md.
+    - Each FR, EL, ERR, AC, UF, and SCR reference requires a definition line in PRODUCT_SPEC.md as the Definition Locator recognizes it; each C reference requires a definition line `^### <id>. ` in ARCHITECTURE.md.
     - Each reference without its definition produces one violation. Path is TASKS.md. The message contains the identifier and the line number of its first appearance.
-    - When PRODUCT_SPEC.md is `Absent` or `Failed`, FR, EL, ERR, and AC references are not evaluated; when ARCHITECTURE.md is `Absent` or `Failed`, C references are not evaluated. An `Absent` or `Failed` defining document records an execution error only when it is `Failed` (recorded by the coordinator).
+    - When PRODUCT_SPEC.md is `Absent` or `Failed`, FR, EL, ERR, AC, UF, and SCR references are not evaluated; when ARCHITECTURE.md is `Absent` or `Failed`, C references are not evaluated. An `Absent` or `Failed` defining document records an execution error only when it is `Failed` (recorded by the coordinator).
 - Newly complete task definition:
   - An ID is complete in the base ledger when at least one base entry with that ID is complete.
   - A working entry is newly complete when it is complete and its ID is not complete in the base ledger.
@@ -524,7 +524,7 @@ Request(identifiers) → Show Coordinator
 ### Exit status mapping (owned by Command Interface)
 
 - show: 2 when at least one execution error exists, otherwise 1 when at least one identifier is missing, otherwise 0.
-- show with no argument or an argument that is not an identifier: one error line and 2, without running the Show Coordinator.
+- show with no argument, or with no identifier among its arguments: one error line and 2, without running the Show Coordinator. With some identifiers among the arguments: the Show Coordinator runs for those identifiers, the error line is added, and the exit code is 2.
 - init, status, next, sync, skills sync: 2 when the Outcome has at least one execution error, otherwise 0.
 - check: 2 when at least one execution error exists, otherwise 1 when at least one violation exists, otherwise 0.
 - Unknown command or option: one error line and 2.

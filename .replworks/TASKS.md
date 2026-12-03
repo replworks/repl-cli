@@ -378,3 +378,14 @@
     - repl next writes no file and sends no network request.
     - repl next --json prints the documented object and exits with the same code as text mode.
     - make check passes.
+
+- [x] T-035 Resolve nested elements, screens, user flows, and architecture sections
+  - Satisfies: PRODUCT_SPEC.md § Inputs (Identifier, Defining document, Definition line, Definition excerpt, Section reference); § User Interface / Commands (EL-008, EL-009); FR-055; FR-056; FR-078; ERR-012; AC-087 through AC-091
+  - External boundary: no
+  - Acceptance criteria:
+    - Unit tests for the Definition Locator cover an indented definition line whose excerpt ends at the first line not indented more than it, SCR sections, UF lines with and without a colon, and SCR identifiers with a letter suffix.
+    - repl next prints the excerpt of each quoted ARCHITECTURE.md section title the task names, and ignores quoted texts that match no heading.
+    - repl show with valid and invalid arguments prints the valid excerpts and an error line, and exits with 2.
+    - repl check resolves indented definitions and SCR and UF identifiers.
+    - make check passes.
+

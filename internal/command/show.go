@@ -17,12 +17,12 @@ func (r *runner) newShowCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <identifier>...",
 		Short: "Show the definitions of identifiers",
-		Long:  "show prints the definition excerpt of each given identifier (T, FR, EL, ERR, AC, C, or AR) from the authoritative documents.",
+		Long:  "show prints the definition excerpt of each given identifier (T, FR, EL, ERR, AC, UF, SCR, C, or AR) from the authoritative documents.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ids, err := showIdentifiers(args)
-			if err != nil {
-				r.status = renderShow(cmd, showproject.Outcome{Errors: []error{err}})
+			ids, argErr := showIdentifiers(args)
+			if len(ids) == 0 {
+				r.status = renderShow(cmd, showproject.Outcome{Errors: []error{argErr}})
 				return nil
 			}
 
@@ -31,7 +31,11 @@ func (r *runner) newShowCommand() *cobra.Command {
 				return err
 			}
 
+			// ERR-012: the identifiers among the arguments are still shown.
 			outcome := showproject.Coordinator{Workspace: workspace.New(dir)}.Run(ids)
+			if argErr != nil {
+				outcome.Errors = append(outcome.Errors, argErr)
+			}
 			r.status = renderShow(cmd, outcome)
 
 			return nil
@@ -54,7 +58,7 @@ func showIdentifiers(args []string) ([]string, error) {
 		}
 	}
 	if len(invalid) > 0 {
-		return nil, fmt.Errorf("not an identifier: %s", strings.Join(invalid, ", "))
+		return ids, fmt.Errorf("not an identifier: %s", strings.Join(invalid, ", "))
 	}
 
 	return ids, nil

@@ -251,9 +251,9 @@ func agentsCanonical(facts Facts) []Violation {
 }
 
 var (
-	productSpecDefinition  = regexp.MustCompile(`^- ((?:FR|EL|ERR|AC)-[0-9]{3}): `)
+	productSpecDefinition  = regexp.MustCompile(`^(?:[ \t]*- ((?:FR|EL|ERR|AC)-[0-9]{3}): |[ \t]*- (UF-[0-9]{3})(?:: | )|### (SCR-[0-9]{3}[A-Z]?) )`)
 	architectureDefinition = regexp.MustCompile(`^### (C[0-9]+)\. `)
-	referencePattern       = regexp.MustCompile(`((?:FR|EL|ERR|AC)-[0-9]{3}|C[0-9]+)`)
+	referencePattern       = regexp.MustCompile(`((?:FR|EL|ERR|AC|UF)-[0-9]{3}|SCR-[0-9]{3}[A-Z]?|C[0-9]+)`)
 )
 
 func duplicateDefinition(facts Facts) []Violation {
@@ -311,8 +311,13 @@ func matchDefinition(pattern *regexp.Regexp, line string) (string, bool) {
 	if match == nil {
 		return "", false
 	}
+	for _, group := range match[1:] {
+		if group != "" {
+			return group, true
+		}
+	}
 
-	return match[1], true
+	return "", false
 }
 
 func joinInts(numbers []int) string {

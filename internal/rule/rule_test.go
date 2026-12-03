@@ -669,3 +669,20 @@ func TestUnresolvedReferenceWithAbsentTasksProducesNothing(t *testing.T) {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
+
+// AC-091: indented, UF, and SCR definitions resolve references.
+func TestUnresolvedReferenceResolvesNestedScreensAndFlows(t *testing.T) {
+	facts := Facts{
+		TasksText:   fact.Present("- [ ] T-001 references SCR-004, SCR-001B, EL-142, UF-001, and SCR-009\n"),
+		ProductSpec: fact.Present("### SCR-004 - Detail\n    - EL-142: control\n- UF-001 Deploy: steps\n### SCR-001B - Sign up\n"),
+	}
+
+	got := Evaluator{}.Evaluate(facts)
+
+	want := []Violation{
+		{Rule: RuleUnresolvedReference, Path: tasksPath, Message: "identifier SCR-009 is referenced but never defined (first appearance on line 1)"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}

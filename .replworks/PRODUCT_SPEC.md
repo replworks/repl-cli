@@ -61,10 +61,11 @@
 - Block opening line: a line outside any fenced code block whose entire content is either `<name>` or `<!-- BEGIN:name -->`, with no indentation and no other text. In `<name>`, name starts with a letter and contains only letters, digits, `_`, and `-`. In `<!-- BEGIN:name -->`, name starts with a letter or digit and contains only letters, digits, `_`, `.`, and `-`. A line whose content also appears as a block opening line in the canonical AGENTS.md is not a block opening line.
 - Block closing line: a line outside any fenced code block whose entire content is `</name>` for an opening line `<name>`, or `<!-- END:name -->` for an opening line `<!-- BEGIN:name -->`, with the same name, no indentation, and no other text.
 - Preserved block: the lines of AGENTS.md from a block opening line through the first following block closing line for the same name, inclusive. Lines between them are not examined for further opening lines.
-- Identifier: a text of one of these forms: `T-` followed by one or more ASCII digits (task); `FR-`, `EL-`, `ERR-`, or `AC-` followed by exactly three ASCII digits; `C` followed by one or more ASCII digits (component); `AR-` followed by one or more ASCII digits (architectural rule).
-- Defining document: TASKS.md for T identifiers; PRODUCT_SPEC.md for FR, EL, ERR, and AC identifiers; ARCHITECTURE.md for C and AR identifiers.
-- Definition line: a line outside any fenced code block in the defining document that is, for a T identifier, a task entry whose task ID equals the identifier; for an FR, EL, ERR, AC, or AR identifier, a line that starts with `- <identifier>: `; for a C identifier, a line that starts with `### <identifier>. `.
-- Definition excerpt: for a C identifier, the definition line and every following line up to, but not including, the next line outside a fenced code block that starts with one to three `#` characters followed by a space, or the end of the text, without trailing empty lines; for any other identifier, the definition line and every immediately following line that starts with a space or a tab. When an identifier has more than one definition line, the first one is used. The excerpt keeps each line's text exactly.
+- Identifier: a text of one of these forms: `T-` followed by one or more ASCII digits (task); `FR-`, `EL-`, `ERR-`, `AC-`, or `UF-` followed by exactly three ASCII digits; `SCR-` followed by exactly three ASCII digits and at most one ASCII uppercase letter (screen); `C` followed by one or more ASCII digits (component); `AR-` followed by one or more ASCII digits (architectural rule).
+- Defining document: TASKS.md for T identifiers; PRODUCT_SPEC.md for FR, EL, ERR, AC, UF, and SCR identifiers; ARCHITECTURE.md for C and AR identifiers.
+- Definition line: a line outside any fenced code block in the defining document that is, for a T identifier, a task entry whose task ID equals the identifier; for an FR, EL, ERR, AC, or AR identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>: `; for a UF identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>` and then `: ` or a space; for a C identifier, a line that starts with `### <identifier>. `; for an SCR identifier, a line that starts with `### <identifier> `.
+- Definition excerpt: for a C or SCR identifier, the definition line and every following line up to, but not including, the next line outside a fenced code block that starts with one to three `#` characters followed by a space, or the end of the text, without trailing empty lines; for any other identifier, the definition line and every immediately following line that is indented more than the definition line (starts with more spaces or tabs than it). When an identifier has more than one definition line, the first one is used. The excerpt keeps each line's text exactly.
+- Section reference: in a line of the next task's excerpt that contains `ARCHITECTURE.md`, a text in double quotes after it that equals, after trimming, the title of a heading of level 2 or 3 in ARCHITECTURE.md. Its excerpt is that heading line and every following line up to, but not including, the next heading of level 1 to 3 outside a fenced code block, without trailing empty lines.
 - Reference: an occurrence of an identifier outside any fenced code block, with no ASCII letter, digit, or `-` immediately before or after it. The text `<A> through <B>`, where A and B are identifiers of the same form and the number of A is lower than the number of B, also references every identifier of that form whose number lies between them and that has a definition line.
 - Next task: the first incomplete task in TASKS.md order.
 - Expected AGENTS.md: the canonical AGENTS.md content when AGENTS.md contains no preserved block. Otherwise the canonical AGENTS.md content, ending with a line break, followed by each preserved block in its AGENTS.md order, each preceded by one empty line and followed by a line break.
@@ -148,7 +149,7 @@
 - EL-008: repl next
   - Purpose: show the next task and the definitions of the identifiers it references.
   - Input: none.
-  - Output: the definition excerpt of the next task, or an indication that no incomplete task exists; then the definition excerpt of each identifier referenced in the next task's excerpt, other than the next task itself; then one line per referenced identifier that has no definition line; one line per execution error.
+  - Output: the definition excerpt of the next task, or an indication that no incomplete task exists; then the definition excerpt of each identifier referenced in the next task's excerpt, other than the next task itself; then the excerpt of each section reference; then one line per referenced identifier that has no definition line; one line per execution error.
   - Exit: 0 on completion, 2 on execution error.
 - EL-009: repl show <identifier>...
   - Purpose: show the definitions of the given identifiers.
@@ -229,8 +230,8 @@ Objects per command:
 - FR-024: repl check MUST exit with code 0 when no violation and no execution error exist.
 - FR-025: repl check MUST exit with code 1 when at least one violation exists and no execution error exists.
 - FR-026: repl check MUST exit with code 2 when at least one execution error exists, regardless of violations.
-- FR-055: repl check MUST report a violation of rule duplicate-definition for each identifier defined more than once in its defining document, namely each FR, EL, ERR, or AC identifier defined by two or more lines in PRODUCT_SPEC.md, and each C identifier defined by two or more lines in ARCHITECTURE.md. Each violation's message MUST contain the identifier and the line numbers of its definitions. repl check MUST NOT evaluate rule duplicate-definition for a document that is absent or unreadable in the working tree.
-- FR-056: repl check MUST report a violation of rule unresolved-reference for each identifier of the forms FR, EL, ERR, AC, or C that appears in TASKS.md and has no definition in its defining document, namely PRODUCT_SPEC.md for FR, EL, ERR, and AC identifiers, and ARCHITECTURE.md for C identifiers. Each violation's message MUST contain the identifier and the line number of its first appearance. repl check MUST NOT evaluate rule unresolved-reference when TASKS.md does not exist in the working tree. When PRODUCT_SPEC.md is absent or unreadable, repl check MUST NOT report violations for FR, EL, ERR, and AC identifiers. When ARCHITECTURE.md is absent or unreadable, repl check MUST NOT report violations for C identifiers.
+- FR-055: repl check MUST report a violation of rule duplicate-definition for each identifier defined more than once in its defining document, namely each FR, EL, ERR, AC, UF, or SCR identifier defined by two or more lines in PRODUCT_SPEC.md, and each C identifier defined by two or more lines in ARCHITECTURE.md. Each violation's message MUST contain the identifier and the line numbers of its definitions. repl check MUST NOT evaluate rule duplicate-definition for a document that is absent or unreadable in the working tree.
+- FR-056: repl check MUST report a violation of rule unresolved-reference for each identifier of the forms FR, EL, ERR, AC, UF, SCR, or C that appears in TASKS.md and has no definition in its defining document, namely PRODUCT_SPEC.md for FR, EL, ERR, AC, UF, and SCR identifiers, and ARCHITECTURE.md for C identifiers. Each violation's message MUST contain the identifier and the line number of its first appearance. repl check MUST NOT evaluate rule unresolved-reference when TASKS.md does not exist in the working tree. When PRODUCT_SPEC.md is absent or unreadable, repl check MUST NOT report violations for FR, EL, ERR, AC, UF, and SCR identifiers. When ARCHITECTURE.md is absent or unreadable, repl check MUST NOT report violations for C identifiers.
 
 ### sync
 
@@ -290,6 +291,7 @@ Objects per command:
 - FR-063: The option --json MUST NOT change the exit code of any command, and MUST NOT change assistance output or ERR-005 handling.
 - FR-076: When repl next is given --json, it MUST print {"task": <definition> | null, "definitions": [...], "missing": [...], "errors": [...]} as defined in User Interface / JSON Output.
 - FR-077: When repl show is given --json, it MUST print {"definitions": [...], "missing": [...], "errors": [...]} as defined in User Interface / JSON Output.
+- FR-078: repl next MUST print, after the identifier excerpts, the excerpt of each distinct section reference in the next task's excerpt, in the order of first reference, with the id `ARCHITECTURE.md "<title>"`. A quoted text that matches no heading MUST NOT be printed or reported as missing.
 
 ## User Flows
 
@@ -348,7 +350,8 @@ Objects per command:
   - repl next MUST NOT read any other document.
   - repl next MUST exit with code 2.
 - ERR-012: repl show is given no argument, or an argument that is not an identifier.
-  - repl show MUST NOT read any file.
+  - With no identifier among the arguments, repl show MUST NOT read any file.
+  - With at least one identifier among the arguments, repl show MUST still print the excerpts and missing lines of those identifiers.
   - repl show MUST print an error line naming each argument that is not an identifier, or stating that an identifier is required.
   - repl show MUST exit with code 2.
 
@@ -447,3 +450,8 @@ Objects per command:
 - AC-084: Given a next task that references FR-001 and C3, when repl next --json runs, then stdout parses as {"task": {"id": "T-…", "path": ".replworks/TASKS.md", "line": …, "text": …}, "definitions": [{"id": "FR-001", …}, {"id": "C3", …}], "missing": [], "errors": []} and the exit code is 0. (EL-007, FR-076, EL-008)
 - AC-085: Given a PRODUCT_SPEC.md that defines no FR-999, when repl show FR-999 --json runs, then stdout parses as {"definitions": [], "missing": ["FR-999"], "errors": []} and the exit code is 1. (EL-007, FR-077, EL-009)
 - AC-086: Given repl next or repl show, when it runs, then no file is created, modified, or deleted and no network request is sent. (FR-033, FR-069, FR-075)
+- AC-087: Given a PRODUCT_SPEC.md with a `### SCR-004 - Detail` section that contains the indented line `    - EL-142: control` followed by a more indented line and then the sibling `    - EL-143: other`, when repl show EL-142 SCR-004 runs, then the output contains the EL-142 line and its more indented line without EL-143, then the SCR-004 section up to the next heading, and the exit code is 0. (FR-070, EL-009)
+- AC-088: Given a PRODUCT_SPEC.md that defines `- UF-001 Deploy: steps`, when repl show UF-001 runs, then the output contains that line and the exit code is 0. (FR-070, EL-009)
+- AC-089: Given a next task whose line contains `ARCHITECTURE.md "Redeploy", "Unknown"` and an ARCHITECTURE.md with a `### Redeploy` section, when repl next --json runs, then the definitions end with {"id": "ARCHITECTURE.md \"Redeploy\"", …} holding that section, "Unknown" appears nowhere, and the exit code is 0. (FR-078, EL-008)
+- AC-090: Given the arguments FR-001 and foo, when repl show runs, then the FR-001 excerpt and an error line naming foo are printed and the exit code is 2. (ERR-012, EL-009)
+- AC-091: Given a PRODUCT_SPEC.md that defines EL-142 only on an indented line and a TASKS.md that references EL-142, when repl check runs, then no line reports EL-142 as unresolved. (FR-056, EL-003)

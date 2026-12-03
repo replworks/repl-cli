@@ -44,6 +44,10 @@ func (c Coordinator) Run() Outcome {
 			needed[path] = true
 		}
 	}
+	sections := definition.SectionReferences(task.Text())
+	if len(sections) > 0 {
+		needed[definition.ArchitecturePath] = true
+	}
 	docs, errs := showproject.ReadDocuments(c.Workspace, needed)
 	docs[definition.TasksPath] = tasks
 	outcome.Errors = errs
@@ -55,6 +59,15 @@ func (c Coordinator) Run() Outcome {
 			outcome.Definitions = append(outcome.Definitions, excerpt)
 		case known:
 			outcome.Missing = append(outcome.Missing, ref)
+		}
+	}
+
+	// FR-078: quoted ARCHITECTURE.md section titles; a text matching no heading is not a reference.
+	if architecture, ok := docs[definition.ArchitecturePath]; ok && architecture.IsPresent() {
+		for _, title := range sections {
+			if excerpt, found := definition.FindSection(title, architecture.Value()); found {
+				outcome.Definitions = append(outcome.Definitions, excerpt)
+			}
 		}
 	}
 
