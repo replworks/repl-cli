@@ -389,7 +389,7 @@
     - repl check resolves indented definitions and SCR and UF identifiers.
     - make check passes.
 
-- [ ] T-036 Show a named task and its referenced definitions with repl task
+- [x] T-036 Show a named task and its referenced definitions with repl task
   - Satisfies: PRODUCT_SPEC.md § Inputs (Section reference); § User Interface / Commands (EL-010); § User Interface / JSON Output (repl task); § Functional Requirements / task (FR-079 through FR-085); § Functional Requirements / all commands (FR-033); § Error Conditions (ERR-011, ERR-013); § User Flows (Flow 6); § Acceptance Criteria (AC-086, AC-092 through AC-096); ARCHITECTURE.md § Components (C1, C17, C19, C20), § Data Flow (task), § Failure Boundaries
   - External boundary: no
   - Acceptance criteria:

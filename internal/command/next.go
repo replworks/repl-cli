@@ -43,17 +43,7 @@ func renderNext(cmd *cobra.Command, outcome nextproject.Outcome) int {
 	}
 
 	if jsonRequested(cmd) {
-		var task *definitionJSON
-		if outcome.Task != nil {
-			value := toDefinitionJSON(*outcome.Task)
-			task = &value
-		}
-		if !encodeJSON(cmd, nextJSON{
-			Task:        task,
-			Definitions: definitionsJSON(outcome.Definitions),
-			Missing:     nonNil(outcome.Missing),
-			Errors:      errorTexts(outcome.Errors),
-		}) {
+		if !encodeNext(cmd, outcome) {
 			return 2
 		}
 		return code
@@ -73,4 +63,20 @@ func renderNext(cmd *cobra.Command, outcome nextproject.Outcome) int {
 	}
 
 	return code
+}
+
+// encodeNext prints the JSON object shared by next and task.
+func encodeNext(cmd *cobra.Command, outcome nextproject.Outcome) bool {
+	var task *definitionJSON
+	if outcome.Task != nil {
+		value := toDefinitionJSON(*outcome.Task)
+		task = &value
+	}
+
+	return encodeJSON(cmd, nextJSON{
+		Task:        task,
+		Definitions: definitionsJSON(outcome.Definitions),
+		Missing:     nonNil(outcome.Missing),
+		Errors:      errorTexts(outcome.Errors),
+	})
 }
