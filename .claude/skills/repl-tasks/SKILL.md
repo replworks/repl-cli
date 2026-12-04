@@ -69,10 +69,17 @@ Do not create tasks for content or visual design:
 wording, copy, translations, images, styling, layout polish, colors.
 These are human-owned and judged by a human
 (see HUMAN_OWNED_CHANGES in AGENTS.md).
+The only exception is the Design Brief task below.
 
 If PRODUCT_SPEC.md requires a content slot to exist,
 the task verifies that the slot renders provided content,
 not what the content says.
+
+If PRODUCT_SPEC.md has a Design Brief, add one task after every screen
+exists: author the layout, visual design, and copy of all screens
+following the Design Brief.
+Its acceptance criteria: every existing test passes
+and no behavior defined in PRODUCT_SPEC.md changes.
 
 Each implementation task must be a vertical slice:
 an observable, testable behavior from user-visible input to output.
@@ -157,6 +164,8 @@ Acceptance criteria MUST:
 - include applicable failure behavior defined in ARCHITECTURE.md
 - include unit tests passing where unit tests apply
 - avoid subjective wording
+- not check layout, markup structure, or element order
+  unless PRODUCT_SPEC.md states that order
 
 A task is complete only when all its acceptance criteria are satisfied.
 
@@ -167,7 +176,7 @@ If the repository contains source code:
 Still generate the full task list.
 Never remove a task because it appears implemented.
 
-Mark a task [X] only if you have verified every one of its
+Mark a task [x] only if you have verified every one of its
 acceptance criteria by actually running the tests
 or observing the behavior.
 
@@ -175,10 +184,10 @@ Code that appears to implement a task is not verification.
 
 If any criterion cannot be verified, leave the task [ ].
 
-An external-boundary implementation task may be marked [X] only
+An external-boundary implementation task may be marked [x] only
 after its required live E2E test has passed.
 
-An external-boundary verification task may be marked [X] only
+An external-boundary verification task may be marked [x] only
 after its required live observation and executable probe or E2E check
 have passed.
 
