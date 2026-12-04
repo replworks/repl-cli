@@ -400,3 +400,12 @@
     - repl task writes no file and sends no network request.
     - repl task --json prints the documented object and exits with the same code as text mode.
     - make check passes.
+
+- [x] T-037 Report unrecognizable tasks and definitions with repl check
+  - Satisfies: PRODUCT_SPEC.md § Inputs (Violation, Malformed definition line); § User Interface / Rule Identifiers; FR-086 through FR-088; AC-097 through AC-102; ARCHITECTURE.md § Components (C12), AR-12
+  - External boundary: no
+  - Acceptance criteria:
+    - repl check reports tasks-recognized, task-entry-form, and definition-form after unresolved-reference in the fixed rule order, in text and --json output.
+    - Unit tests cover each rule's positive and negative cases, fenced code block exclusion, and absent or unreadable documents.
+    - repl check on this repository reports no violation.
+    - make check passes.

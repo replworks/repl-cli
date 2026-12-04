@@ -86,6 +86,12 @@ func find(id, path, text string) (Excerpt, bool) {
 	return Excerpt{}, false
 }
 
+// IsDefinitionLine reports whether line is a definition line of the valid
+// identifier id in its defining document.
+func IsDefinitionLine(id string, line docline.Line) bool {
+	return !line.InsideFence && isDefinition(id, DocumentOf(id), line)
+}
+
 // isSection reports whether id's excerpt is a heading section.
 func isSection(id, path string) bool {
 	return (path == ArchitecturePath && strings.HasPrefix(id, "C")) || strings.HasPrefix(id, "SCR-")

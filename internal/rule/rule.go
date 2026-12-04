@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/replworks/repl-cli/internal/agentblock"
+	"github.com/replworks/repl-cli/internal/definition"
 	"github.com/replworks/repl-cli/internal/docline"
 	"github.com/replworks/repl-cli/internal/fact"
 	"github.com/replworks/repl-cli/internal/ledger"
@@ -42,6 +43,17 @@ const RuleDuplicateDefinition = "duplicate-definition"
 // RuleUnresolvedReference is reported for each identifier that appears in
 // TASKS.md without a definition in its defining document.
 const RuleUnresolvedReference = "unresolved-reference"
+
+// RuleTasksRecognized is reported when TASKS.md exists and contains no task.
+const RuleTasksRecognized = "tasks-recognized"
+
+// RuleTaskEntryForm is reported for each TASKS.md line that looks like a task
+// entry but is not one, and for each task whose task ID is not a T identifier.
+const RuleTaskEntryForm = "task-entry-form"
+
+// RuleDefinitionForm is reported for each malformed definition line in
+// PRODUCT_SPEC.md and ARCHITECTURE.md.
+const RuleDefinitionForm = "definition-form"
 
 const (
 	agentsPath       = "AGENTS.md"
@@ -107,6 +119,9 @@ var order = []func(Facts) []Violation{
 	agentsCanonical,
 	duplicateDefinition,
 	unresolvedReference,
+	tasksRecognized,
+	taskEntryForm,
+	definitionForm,
 }
 
 func documentsExist(facts Facts) []Violation {
@@ -417,4 +432,116 @@ func unresolvedReference(facts Facts) []Violation {
 	}
 
 	return violations
+}
+
+func tasksRecognized(facts Facts) []Violation {
+	if !facts.WorkingLedger.IsPresent() || facts.WorkingLedger.Value().Total > 0 {
+		return nil
+	}
+
+	return []Violation{{
+		Rule:    RuleTasksRecognized,
+		Path:    tasksPath,
+		Message: "no task entry is recognized",
+	}}
+}
+
+var (
+	nearEntry       = regexp.MustCompile(`^[-*+] *\[`)
+	taskIDForm      = regexp.MustCompile(`^T-[0-9]+$`)
+	productSpecIDs  = `((?:FR|EL|ERR|AC|UF)-[0-9]{3}|SCR-[0-9]{3}[A-Z]?)`
+	architectureIDs = `(C[0-9]+|AR-[0-9]+)`
+)
+
+func taskEntryForm(facts Facts) []Violation {
+	if !facts.TasksText.IsPresent() {
+		return nil
+	}
+
+	var violations []Violation
+	for _, line := range docline.Classify(facts.TasksText.Value()) {
+		if line.InsideFence {
+			continue
+		}
+
+		id, _, ok := ledger.ParseEntry(line)
+		var message string
+		switch {
+		case ok && !taskIDForm.MatchString(id):
+			message = fmt.Sprintf("task ID %s on line %d is not of the form T-<number>", id, line.Number)
+		case !ok && nearEntry.MatchString(line.Text):
+			message = fmt.Sprintf("line %d looks like a task but is not a task entry (expected \"- [ ] T-<number> <title>\")", line.Number)
+		default:
+			continue
+		}
+
+		violations = append(violations, Violation{Rule: RuleTaskEntryForm, Path: tasksPath, Message: message})
+	}
+
+	return violations
+}
+
+// malformedPatterns returns the heading and item patterns of malformed
+// definition lines for the identifier forms ids.
+func malformedPatterns(ids string) (*regexp.Regexp, *regexp.Regexp) {
+	heading := regexp.MustCompile("^#{1,6} +(?:\\*\\*|`)?" + ids)
+	item := regexp.MustCompile("^[ \\t]*(?:[-*+] +)?(?:\\*\\*|`)?" + ids + "(?:\\*\\*|`)?[:.]")
+
+	return heading, item
+}
+
+var (
+	productSpecHeading, productSpecItem   = malformedPatterns(productSpecIDs)
+	architectureHeading, architectureItem = malformedPatterns(architectureIDs)
+)
+
+func definitionForm(facts Facts) []Violation {
+	var violations []Violation
+
+	for _, spec := range []struct {
+		path          string
+		heading, item *regexp.Regexp
+		text          fact.Fact[string]
+	}{
+		{productSpecPath, productSpecHeading, productSpecItem, facts.ProductSpec},
+		{architecturePath, architectureHeading, architectureItem, facts.Architecture},
+	} {
+		if !spec.text.IsPresent() {
+			continue
+		}
+
+		for _, line := range docline.Classify(spec.text.Value()) {
+			if line.InsideFence {
+				continue
+			}
+			id, ok := malformedID(spec.heading, spec.item, line.Text)
+			if !ok || definition.IsDefinitionLine(id, line) {
+				continue
+			}
+
+			violations = append(violations, Violation{
+				Rule:    RuleDefinitionForm,
+				Path:    spec.path,
+				Message: fmt.Sprintf("identifier %s on line %d is not written as a definition line", id, line.Number),
+			})
+		}
+	}
+
+	return violations
+}
+
+// malformedID returns the identifier of a line that matches the heading or
+// item form of a malformed definition line.
+func malformedID(heading, item *regexp.Regexp, text string) (string, bool) {
+	if match := heading.FindStringSubmatchIndex(text); match != nil {
+		end := match[3]
+		if end == len(text) || text[end] == '_' || (!isWordChar(text[end]) && text[end] != '-') {
+			return text[match[2]:end], true
+		}
+	}
+	if match := item.FindStringSubmatch(text); match != nil {
+		return match[1], true
+	}
+
+	return "", false
 }

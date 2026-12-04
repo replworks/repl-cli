@@ -3,6 +3,8 @@ package definition
 import (
 	"slices"
 	"testing"
+
+	"github.com/replworks/repl-cli/internal/docline"
 )
 
 const spec = "" +
@@ -190,5 +192,26 @@ func TestSectionReferencesAndFindSection(t *testing.T) {
 	}
 	if _, ok := FindSection("Unknown", text); ok {
 		t.Fatal("FindSection(Unknown) found")
+	}
+}
+
+func TestIsDefinitionLine(t *testing.T) {
+	for _, tc := range []struct {
+		id   string
+		line docline.Line
+		want bool
+	}{
+		{"FR-001", docline.Line{Text: "- FR-001: text"}, true},
+		{"FR-001", docline.Line{Text: "- **FR-001**: text"}, false},
+		{"FR-001", docline.Line{Text: "- FR-001: text", InsideFence: true}, false},
+		{"C3", docline.Line{Text: "### C3. Rule Evaluator"}, true},
+		{"C3", docline.Line{Text: "## C3 Rule Evaluator"}, false},
+		{"AR-01", docline.Line{Text: "- AR-01: rule"}, true},
+		{"UF-001", docline.Line{Text: "- UF-001 flow"}, true},
+		{"SCR-001A", docline.Line{Text: "### SCR-001A Screen"}, true},
+	} {
+		if got := IsDefinitionLine(tc.id, tc.line); got != tc.want {
+			t.Fatalf("IsDefinitionLine(%q, %q) = %v, want %v", tc.id, tc.line.Text, got, tc.want)
+		}
 	}
 }

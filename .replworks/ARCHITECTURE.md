@@ -242,7 +242,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
 ### C12. Rule Evaluator
 
 - Responsibilities:
-  - Own the seven rule identifiers and their fixed evaluation order:
+  - Own the ten rule identifiers and their fixed evaluation order:
     1. documents-exist
     2. task-ids-unchanged
     3. single-task-completion
@@ -250,6 +250,9 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
     5. agents-canonical
     6. duplicate-definition
     7. unresolved-reference
+    8. tasks-recognized
+    9. task-entry-form
+    10. definition-form
   - Evaluate each rule only when its preconditions hold; a rule whose preconditions do not hold produces no violation.
   - Own the violation message text. Required content is listed per rule below.
   - Derive newly complete tasks from the working ledger and the base ledger.
@@ -295,6 +298,18 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
     - Each FR, EL, ERR, AC, UF, and SCR reference requires a definition line in PRODUCT_SPEC.md as the Definition Locator recognizes it; each C reference requires a definition line `^### <id>. ` in ARCHITECTURE.md.
     - Each reference without its definition produces one violation. Path is TASKS.md. The message contains the identifier and the line number of its first appearance.
     - When PRODUCT_SPEC.md is `Absent` or `Failed`, FR, EL, ERR, AC, UF, and SCR references are not evaluated; when ARCHITECTURE.md is `Absent` or `Failed`, C references are not evaluated. An `Absent` or `Failed` defining document records an execution error only when it is `Failed` (recorded by the coordinator).
+  - **tasks-recognized**
+    - Precondition: working ledger `Present`.
+    - One violation when the working ledger contains no Task Entry. Path is TASKS.md.
+  - **task-entry-form**
+    - Precondition: working TASKS.md text is `Present`.
+    - A near-entry line is a line outside a fenced code block that starts at column 1 with `-`, `*`, or `+`, then zero or more spaces, then `[`, and is not a Task Entry by the Task Ledger Reader's grammar.
+    - One violation per near-entry line and one per Task Entry whose task ID is not a T identifier, in TASKS.md line order. Path is TASKS.md. The message contains the line number.
+  - **definition-form**
+    - Precondition: the defined document's text is `Present` (evaluated per document, PRODUCT_SPEC.md before ARCHITECTURE.md).
+    - Identifier forms per document: FR, EL, ERR, AC, UF, and SCR for PRODUCT_SPEC.md; C and AR for ARCHITECTURE.md. Definition lines are recognized as the Definition Locator recognizes them.
+    - One violation per malformed definition line, as PRODUCT_SPEC.md defines it, in document order, then line number. Path is the document. The message contains the identifier and the line number.
+    - An `Absent` or `Failed` document contributes zero violations; a `Failed` document's error is recorded by the coordinator.
 - Newly complete task definition:
   - An ID is complete in the base ledger when at least one base entry with that ID is complete.
   - A working entry is newly complete when it is complete and its ID is not complete in the base ledger.
@@ -590,7 +605,7 @@ Request(identifiers) → Show Coordinator
 - AR-09: All comparisons of document text are exact. No normalization of line endings, whitespace, or case. AGENTS.md is compared with the Expected Text.
 - AR-10: Output lines are rendered only after a coordinator has returned its Outcome.
 - AR-11: Violation and error ordering is fixed by this document and never depends on completion timing.
-- AR-12: The Rule Evaluator's rule set and order are fixed: documents-exist, task-ids-unchanged, single-task-completion, no-unverified, agents-canonical, duplicate-definition, unresolved-reference; adding a rule is an architecture change.
+- AR-12: The Rule Evaluator's rule set and order are fixed: documents-exist, task-ids-unchanged, single-task-completion, no-unverified, agents-canonical, duplicate-definition, unresolved-reference, tasks-recognized, task-entry-form, definition-form; adding a rule is an architecture change.
 
 ## 9. Failure Boundaries
 
