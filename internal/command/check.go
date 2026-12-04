@@ -19,8 +19,19 @@ func (r *runner) newCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "check",
 		Short: "Verify the project directory against the check rules",
-		Long:  "check verifies the project directory against the check rules and prints one line per violation and one line per execution error.",
-		Args:  cobra.NoArgs,
+		Long: "check verifies the project directory against the check rules and prints one line per violation and one line per execution error.\n\n" +
+			"Rules, in evaluation order:\n" +
+			"  documents-exist         every authoritative document exists\n" +
+			"  task-ids-unchanged      no task ID on the base branch is removed\n" +
+			"  single-task-completion  at most one task is newly complete\n" +
+			"  no-unverified           no UNVERIFIED mark remains when a task is newly complete\n" +
+			"  agents-canonical        AGENTS.md equals the canonical AGENTS.md\n" +
+			"  duplicate-definition    no identifier is defined twice\n" +
+			"  unresolved-reference    every identifier in TASKS.md is defined\n" +
+			"  tasks-recognized        TASKS.md contains at least one task\n" +
+			"  task-entry-form         task lines use the form \"- [ ] T-001 Title\"\n" +
+			"  definition-form         identifiers are written as definition lines",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := r.projectDir()
 			if err != nil {

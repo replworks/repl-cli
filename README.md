@@ -49,9 +49,9 @@ authoritative documents that a task needs, instead of the whole documents.
 - `repl show <identifier>...` prints the definitions of the given identifiers
   in the given order. It exits with 1 when an identifier has no definition.
 
-Identifiers: `T-001` (task), `FR-001`, `EL-001`, `ERR-001`, `AC-001` (from
-PRODUCT_SPEC.md), `C1` (component) and `AR-01` (architectural rule) (from
-ARCHITECTURE.md).
+Identifiers: `T-001` (task), `FR-001`, `EL-001`, `ERR-001`, `AC-001`,
+`UF-001` (user flow), `SCR-001` (screen) (from PRODUCT_SPEC.md), `C1`
+(component) and `AR-01` (architectural rule) (from ARCHITECTURE.md).
 
 ```sh
 repl next --json
@@ -60,6 +60,11 @@ repl show C4 AR-05 --json
 ```
 
 These commands only read files and send no network request.
+
+`repl check` also reports documents these commands cannot read: a TASKS.md
+with no recognizable task, task lines that are not in the `- [ ] T-001 Title`
+form, and identifiers in PRODUCT_SPEC.md or ARCHITECTURE.md that are not
+written as definition lines (for example `- **FR-001**:` or `## C3 Name`).
 
 The canonical AGENTS.md requires `repl`: agents read a task through these
 commands instead of reading the documents in full, and stop to ask the human
