@@ -239,7 +239,7 @@ func writeDocuments(t *testing.T, dir, agents string) {
 		filepath.Join(".replworks", "PRODUCT_SPEC.md"): "# PRODUCT_SPEC.md\n",
 		filepath.Join(".replworks", "TECH_STACK.md"):   "# TECH_STACK.md\n",
 		filepath.Join(".replworks", "ARCHITECTURE.md"): "# ARCHITECTURE.md\n",
-		filepath.Join(".replworks", "TASKS.md"):        "# TASKS.md\n",
+		filepath.Join(".replworks", "TASKS.md"):        "# TASKS.md\n\n- [ ] T-001 Build\n",
 	}
 
 	if err := os.Mkdir(filepath.Join(dir, ".replworks"), 0o755); err != nil {

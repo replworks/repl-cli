@@ -3,6 +3,7 @@ package rule
 import (
 	"errors"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/replworks/repl-cli/internal/fact"
@@ -19,7 +20,7 @@ func TestEvaluateReportsEveryAbsentDocumentInOrder(t *testing.T) {
 		{Path: ".replworks/TASKS.md", Text: fact.Absent[string]()},
 	}}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleDocumentsExist, Path: "AGENTS.md", Message: "document does not exist"},
@@ -38,13 +39,13 @@ func TestEvaluateDoesNotReportPresentOrFailedDocuments(t *testing.T) {
 		{Path: ".replworks/PRODUCT_SPEC.md", Text: fact.Failed[string](errors.New("permission denied"))},
 	}}
 
-	if got := (Evaluator{}).Evaluate(facts); len(got) != 0 {
+	if got := evaluateExcept(facts, RuleTasksRecognized); len(got) != 0 {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
 
 func TestEvaluateWithoutDocuments(t *testing.T) {
-	if got := (Evaluator{}).Evaluate(Facts{}); len(got) != 0 {
+	if got := evaluateExcept(Facts{}, RuleTasksRecognized); len(got) != 0 {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
@@ -58,8 +59,8 @@ func TestEvaluateIsDeterministic(t *testing.T) {
 		{Path: ".replworks/TASKS.md", Text: fact.Absent[string]()},
 	}}
 
-	first := Evaluator{}.Evaluate(facts)
-	second := Evaluator{}.Evaluate(facts)
+	first := evaluateExcept(facts, RuleTasksRecognized)
+	second := evaluateExcept(facts, RuleTasksRecognized)
 
 	if !reflect.DeepEqual(first, second) {
 		t.Fatalf("violations differ across runs: %v and %v", first, second)
@@ -152,7 +153,7 @@ func TestEvaluateReportsADifferentAgentsMD(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Evaluator{}.Evaluate(Facts{Agents: tt.agents, Canonical: tt.canon})
+			got := evaluateExcept(Facts{Agents: tt.agents, Canonical: tt.canon}, RuleTasksRecognized)
 
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("violations = %v, want %v", got, tt.want)
@@ -167,7 +168,7 @@ func TestEvaluateReportsTaskIDsMissingFromTheWorkingTree(t *testing.T) {
 		BaseLedger:    fact.Present(ledger.New("- [ ] T-001 first\n- [ ] T-002 second\n- [ ] T-003 third\n")),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleTaskIDsUnchanged, Path: ".replworks/TASKS.md", Message: "missing task ID T-002"},
@@ -183,7 +184,7 @@ func TestEvaluateReportsDistinctBaseTaskIDsInBaseOrder(t *testing.T) {
 		BaseLedger:    fact.Present(ledger.New("- [ ] T-002 second\n- [ ] T-001 first\n- [ ] T-002 second again\n")),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleTaskIDsUnchanged, Path: ".replworks/TASKS.md", Message: "missing task ID T-002"},
@@ -213,7 +214,7 @@ func TestEvaluateDoesNotReportTaskIDsForOtherLedgerStates(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Evaluator{}.Evaluate(Facts{WorkingLedger: tt.working, BaseLedger: tt.base})
+			got := evaluateExcept(Facts{WorkingLedger: tt.working, BaseLedger: tt.base}, RuleTasksRecognized)
 
 			if len(got) != 0 {
 				t.Fatalf("violations = %v, want none", got)
@@ -237,7 +238,7 @@ func TestEvaluateReportsRulesInTheFixedOrder(t *testing.T) {
 		},
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleDocumentsExist, Path: ".replworks/PRODUCT_SPEC.md", Message: "document does not exist"},
@@ -319,7 +320,7 @@ func TestEvaluateReportsMoreThanOneNewlyCompleteTask(t *testing.T) {
 				BaseLedger:    fact.Present(ledger.New(tt.base)),
 			}
 
-			got := Evaluator{}.Evaluate(facts)
+			got := evaluateExcept(facts, RuleTasksRecognized)
 
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("violations = %v, want %v", got, tt.want)
@@ -346,7 +347,7 @@ func TestEvaluateCountsEveryCompleteTaskWithoutBaseTasks(t *testing.T) {
 				BaseLedger:    fact.Absent[ledger.Ledger](),
 			}
 
-			got := Evaluator{}.Evaluate(facts)
+			got := evaluateExcept(facts, RuleTasksRecognized)
 
 			if (len(got) == 1) != tt.want {
 				t.Fatalf("violations = %v, want a violation: %v", got, tt.want)
@@ -371,7 +372,7 @@ func TestEvaluateDoesNotReportNewlyCompleteForOtherLedgerStates(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Evaluator{}.Evaluate(Facts{WorkingLedger: tt.working, BaseLedger: tt.base})
+			got := evaluateExcept(Facts{WorkingLedger: tt.working, BaseLedger: tt.base}, RuleTasksRecognized)
 
 			if len(got) != 0 {
 				t.Fatalf("violations = %v, want none", got)
@@ -391,7 +392,7 @@ func TestEvaluateReportsNoUnverifiedMarks(t *testing.T) {
 		},
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 12"},
@@ -417,7 +418,7 @@ func TestEvaluateReportsOneViolationPerMark(t *testing.T) {
 		},
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3"},
@@ -505,7 +506,7 @@ func TestEvaluateDoesNotReportNoUnverifiedForOtherStates(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Evaluator{}.Evaluate(tt.facts)
+			got := evaluateExcept(tt.facts, RuleTasksRecognized)
 
 			if len(got) != 0 {
 				t.Fatalf("violations = %v, want none", got)
@@ -520,7 +521,7 @@ func TestEvaluateReportsDuplicateDefinitions(t *testing.T) {
 		Architecture: fact.Present("### C15. Skill Provider\n\nbody\n### C16. Other\n### C15. Duplicate\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleDuplicateDefinition, Path: productSpecPath, Message: "identifier AC-052 is defined on lines 4, 5"},
@@ -539,7 +540,7 @@ func TestEvaluateIgnoresDefinitionsInsideFences(t *testing.T) {
 		Architecture: fact.Present("```\n### C15. Fenced\n```\n### C15. One\n### C15. Two\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleDuplicateDefinition, Path: productSpecPath, Message: "identifier FR-001 is defined on lines 1, 5"},
@@ -557,7 +558,7 @@ func TestDuplicateDefinitionSkipsAbsentAndFailedDocuments(t *testing.T) {
 		Architecture: fact.Failed[string](errors.New("permission denied")),
 	}
 
-	if got := (Evaluator{}).Evaluate(facts); len(got) != 0 {
+	if got := evaluateExcept(facts, RuleTasksRecognized); len(got) != 0 {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
@@ -569,7 +570,7 @@ func TestEvaluateReportsUnresolvedReferences(t *testing.T) {
 		Architecture: fact.Present("### C1. Command Interface\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleUnresolvedReference, Path: tasksPath, Message: "identifier FR-999 is referenced but never defined (first appearance on line 1)"},
@@ -588,7 +589,7 @@ func TestUnresolvedReferenceIgnoresReferencesInsideFences(t *testing.T) {
 		Architecture: fact.Present("### C1. Command Interface\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	if len(got) != 1 {
 		t.Fatalf("violations = %v, want exactly one", got)
@@ -603,7 +604,7 @@ func TestUnresolvedReferenceReportsAnIdentifierOnlyOnce(t *testing.T) {
 		TasksText: fact.Present("- [ ] T-001 FR-999\n- [ ] T-002 FR-999\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	if len(got) != 1 {
 		t.Fatalf("violations = %v, want exactly one", got)
@@ -620,7 +621,7 @@ func TestUnresolvedReferenceSkipsReferencesWhenDefiningDocumentIsAbsent(t *testi
 		Architecture: fact.Present("### C1. Command Interface\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleUnresolvedReference, Path: tasksPath, Message: "identifier C99 is referenced but never defined (first appearance on line 1)"},
@@ -637,7 +638,7 @@ func TestUnresolvedReferenceSkipsReferencesWhenDefiningDocumentIsFailed(t *testi
 		ProductSpec: fact.Failed[string](errors.New("permission denied")),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleUnresolvedReference, Path: tasksPath, Message: "identifier C99 is referenced but never defined (first appearance on line 1)"},
@@ -655,7 +656,7 @@ func TestUnresolvedReferenceRejectsIdentifiersAttachedToWords(t *testing.T) {
 		Architecture: fact.Present("### C10. Command Interface\n"),
 	}
 
-	if got := (Evaluator{}).Evaluate(facts); len(got) != 0 {
+	if got := evaluateExcept(facts, RuleTasksRecognized); len(got) != 0 {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
@@ -665,7 +666,7 @@ func TestUnresolvedReferenceWithAbsentTasksProducesNothing(t *testing.T) {
 		TasksText: fact.Absent[string](),
 	}
 
-	if got := (Evaluator{}).Evaluate(facts); len(got) != 0 {
+	if got := evaluateExcept(facts, RuleTasksRecognized); len(got) != 0 {
 		t.Fatalf("violations = %v, want none", got)
 	}
 }
@@ -677,7 +678,7 @@ func TestUnresolvedReferenceResolvesNestedScreensAndFlows(t *testing.T) {
 		ProductSpec: fact.Present("### SCR-004 - Detail\n    - EL-142: control\n- UF-001 Deploy: steps\n### SCR-001B - Sign up\n"),
 	}
 
-	got := Evaluator{}.Evaluate(facts)
+	got := evaluateExcept(facts, RuleTasksRecognized)
 
 	want := []Violation{
 		{Rule: RuleUnresolvedReference, Path: tasksPath, Message: "identifier SCR-009 is referenced but never defined (first appearance on line 1)"},
@@ -685,4 +686,176 @@ func TestUnresolvedReferenceResolvesNestedScreensAndFlows(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("violations = %v, want %v", got, want)
 	}
+}
+
+// evaluateExcept evaluates facts and drops the violations of rule, for tests
+// whose fixtures are not meant to exercise that rule.
+func evaluateExcept(facts Facts, rule string) []Violation {
+	var kept []Violation
+	for _, violation := range (Evaluator{}).Evaluate(facts) {
+		if violation.Rule != rule {
+			kept = append(kept, violation)
+		}
+	}
+
+	return kept
+}
+
+// onlyRule evaluates facts and keeps the violations of rule.
+func onlyRule(facts Facts, rule string) []Violation {
+	var kept []Violation
+	for _, violation := range (Evaluator{}).Evaluate(facts) {
+		if violation.Rule == rule {
+			kept = append(kept, violation)
+		}
+	}
+
+	return kept
+}
+
+func TestTasksRecognizedReportsATasksFileWithoutTasks(t *testing.T) {
+	facts := Facts{WorkingLedger: fact.Present(ledger.New("# TASKS.md\n\n* [ ] T-001 Build\n"))}
+
+	got := onlyRule(facts, RuleTasksRecognized)
+	want := []Violation{{Rule: RuleTasksRecognized, Path: ".replworks/TASKS.md", Message: "no task entry is recognized"}}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}
+
+func TestTasksRecognizedSkipsTasksFilesWithTasksAndOtherLedgerStates(t *testing.T) {
+	for name, working := range map[string]fact.Fact[ledger.Ledger]{
+		"with a task": fact.Present(ledger.New("- [ ] T-001 Build\n")),
+		"absent":      fact.Absent[ledger.Ledger](),
+		"failed":      fact.Failed[ledger.Ledger](errors.New("permission denied")),
+	} {
+		if got := onlyRule(Facts{WorkingLedger: working}, RuleTasksRecognized); len(got) != 0 {
+			t.Fatalf("%s: violations = %v, want none", name, got)
+		}
+	}
+}
+
+func TestTaskEntryFormReportsNearEntriesAndNonTaskIDs(t *testing.T) {
+	text := "# TASKS.md\n" +
+		"- [x]T-001 Build\n" +
+		"- [ ] TASK-1 Build\n" +
+		"* [ ] T-002 Build\n" +
+		"-[ ] T-003 Build\n" +
+		"- [y] T-004 Build\n" +
+		"- [ ] T-005 Build\n" +
+		"  - [ ] nested checklist item\n" +
+		"- plain item [link]\n"
+	facts := Facts{TasksText: fact.Present(text)}
+
+	got := onlyRule(facts, RuleTaskEntryForm)
+	want := []Violation{
+		{Rule: RuleTaskEntryForm, Path: ".replworks/TASKS.md", Message: `line 2 looks like a task but is not a task entry (expected "- [ ] T-<number> <title>")`},
+		{Rule: RuleTaskEntryForm, Path: ".replworks/TASKS.md", Message: "task ID TASK-1 on line 3 is not of the form T-<number>"},
+		{Rule: RuleTaskEntryForm, Path: ".replworks/TASKS.md", Message: `line 4 looks like a task but is not a task entry (expected "- [ ] T-<number> <title>")`},
+		{Rule: RuleTaskEntryForm, Path: ".replworks/TASKS.md", Message: `line 5 looks like a task but is not a task entry (expected "- [ ] T-<number> <title>")`},
+		{Rule: RuleTaskEntryForm, Path: ".replworks/TASKS.md", Message: `line 6 looks like a task but is not a task entry (expected "- [ ] T-<number> <title>")`},
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}
+
+func TestTaskEntryFormIgnoresFencesAndOtherTextStates(t *testing.T) {
+	fenced := Facts{TasksText: fact.Present("```\n- [x]T-001 Build\n```\n- [ ] T-001 Build\n")}
+	if got := onlyRule(fenced, RuleTaskEntryForm); len(got) != 0 {
+		t.Fatalf("fenced: violations = %v, want none", got)
+	}
+
+	for name, text := range map[string]fact.Fact[string]{
+		"absent": fact.Absent[string](),
+		"failed": fact.Failed[string](errors.New("permission denied")),
+	} {
+		if got := onlyRule(Facts{TasksText: text}, RuleTaskEntryForm); len(got) != 0 {
+			t.Fatalf("%s: violations = %v, want none", name, got)
+		}
+	}
+}
+
+func TestDefinitionFormReportsMalformedDefinitionLines(t *testing.T) {
+	spec := "# PRODUCT_SPEC.md\n" +
+		"- **FR-001**: bold identifier\n" +
+		"## FR-002 Heading\n" +
+		"FR-003: no list marker\n" +
+		"* AC-001. star marker\n" +
+		"- `EL-001`: backticked\n" +
+		"### SCR-001A: heading with colon\n" +
+		"- FR-004: valid\n" +
+		"  - EL-002: valid indented\n" +
+		"- UF-001 valid flow\n" +
+		"### SCR-002 Valid screen\n" +
+		"- FR-005 through FR-006 are a range\n" +
+		"## FR-0071 not an identifier\n" +
+		"- C3: not defined here\n" +
+		"```\n## FR-008 fenced\n```\n"
+	architecture := "# ARCHITECTURE.md\n" +
+		"## C3 Rule Evaluator\n" +
+		"### C4: Wrong punctuation\n" +
+		"- **AR-01**: bold rule\n" +
+		"### C5. Valid component\n" +
+		"- AR-02: valid rule\n" +
+		"- C5 reads C6\n"
+	facts := Facts{ProductSpec: fact.Present(spec), Architecture: fact.Present(architecture)}
+
+	got := onlyRule(facts, RuleDefinitionForm)
+	message := func(id string, line int) string {
+		return "identifier " + id + " on line " + itoa(line) + " is not written as a definition line"
+	}
+	want := []Violation{
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("FR-001", 2)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("FR-002", 3)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("FR-003", 4)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("AC-001", 5)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("EL-001", 6)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/PRODUCT_SPEC.md", Message: message("SCR-001A", 7)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/ARCHITECTURE.md", Message: message("C3", 2)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/ARCHITECTURE.md", Message: message("C4", 3)},
+		{Rule: RuleDefinitionForm, Path: ".replworks/ARCHITECTURE.md", Message: message("AR-01", 4)},
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}
+
+func TestDefinitionFormSkipsAbsentAndFailedDocuments(t *testing.T) {
+	facts := Facts{
+		ProductSpec:  fact.Absent[string](),
+		Architecture: fact.Failed[string](errors.New("permission denied")),
+	}
+
+	if got := onlyRule(facts, RuleDefinitionForm); len(got) != 0 {
+		t.Fatalf("violations = %v, want none", got)
+	}
+}
+
+func TestEvaluateReportsTheNewRulesAfterUnresolvedReference(t *testing.T) {
+	tasks := "- [ ] TASK-1 references FR-999\n"
+	facts := Facts{
+		WorkingLedger: fact.Present(ledger.New("")),
+		BaseLedger:    fact.Absent[ledger.Ledger](),
+		ProductSpec:   fact.Present("## FR-001 Heading\n"),
+		Architecture:  fact.Absent[string](),
+		TasksText:     fact.Present(tasks),
+	}
+
+	var got []string
+	for _, violation := range (Evaluator{}).Evaluate(facts) {
+		got = append(got, violation.Rule)
+	}
+	want := []string{RuleUnresolvedReference, RuleTasksRecognized, RuleTaskEntryForm, RuleDefinitionForm}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("rules = %v, want %v", got, want)
+	}
+}
+
+func itoa(number int) string {
+	return strconv.Itoa(number)
 }

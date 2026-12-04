@@ -56,7 +56,7 @@
 - Newly complete task: a task whose completion state is complete in the working tree and is incomplete or absent in TASKS.md on the base branch.
 - Base branch: the git branch against which the working tree is compared. The default is main.
 - UNVERIFIED mark: the text [UNVERIFIED] within a heading line of .replworks/PRODUCT_SPEC.md, .replworks/TECH_STACK.md, or .replworks/ARCHITECTURE.md in the working tree.
-- Violation: a failed result of one rule in FR-013 through FR-017, FR-055, and FR-056.
+- Violation: a failed result of one rule in FR-013 through FR-017, FR-055, FR-056, and FR-086 through FR-088.
 - Fenced code block: a run of lines that opens with a line of three or more backticks or tildes and closes with a line of the same character in at least the same count. An unclosed fenced code block extends to the end of the text.
 - Block opening line: a line outside any fenced code block whose entire content is either `<name>` or `<!-- BEGIN:name -->`, with no indentation and no other text. In `<name>`, name starts with a letter and contains only letters, digits, `_`, and `-`. In `<!-- BEGIN:name -->`, name starts with a letter or digit and contains only letters, digits, `_`, `.`, and `-`. A line whose content also appears as a block opening line in the canonical AGENTS.md is not a block opening line.
 - Block closing line: a line outside any fenced code block whose entire content is `</name>` for an opening line `<name>`, or `<!-- END:name -->` for an opening line `<!-- BEGIN:name -->`, with the same name, no indentation, and no other text.
@@ -66,6 +66,7 @@
 - Definition line: a line outside any fenced code block in the defining document that is, for a T identifier, a task entry whose task ID equals the identifier; for an FR, EL, ERR, AC, or AR identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>: `; for a UF identifier, a line that starts with zero or more spaces or tabs followed by `- <identifier>` and then `: ` or a space; for a C identifier, a line that starts with `### <identifier>. `; for an SCR identifier, a line that starts with `### <identifier> `.
 - Definition excerpt: for a C or SCR identifier, the definition line and every following line up to, but not including, the next line outside a fenced code block that starts with one to three `#` characters followed by a space, or the end of the text, without trailing empty lines; for any other identifier, the definition line and every immediately following line that is indented more than the definition line (starts with more spaces or tabs than it). When an identifier has more than one definition line, the first one is used. The excerpt keeps each line's text exactly.
 - Section reference: in a line of the task excerpt printed by repl next or repl task that contains `ARCHITECTURE.md`, a text in double quotes after it that equals, after trimming, the title of a heading of level 2 or 3 in ARCHITECTURE.md. Its excerpt is that heading line and every following line up to, but not including, the next heading of level 1 to 3 outside a fenced code block, without trailing empty lines.
+- Malformed definition line: a line outside any fenced code block in PRODUCT_SPEC.md or ARCHITECTURE.md that is not a definition line and either (a) starts with one to six `#` characters, one or more spaces, optionally `**` or a backtick, and then an identifier that the document defines, with no ASCII letter, digit, or `-` immediately after it; or (b) starts with zero or more spaces or tabs, optionally `-`, `*`, or `+` followed by one or more spaces, optionally `**` or a backtick, then an identifier that the document defines, optionally `**` or a backtick, and then `:` or `.`.
 - Reference: an occurrence of an identifier outside any fenced code block, with no ASCII letter, digit, or `-` immediately before or after it. The text `<A> through <B>`, where A and B are identifiers of the same form and the number of A is lower than the number of B, also references every identifier of that form whose number lies between them and that has a definition line.
 - Next task: the first incomplete task in TASKS.md order.
 - Expected AGENTS.md: the canonical AGENTS.md content when AGENTS.md contains no preserved block. Otherwise the canonical AGENTS.md content, ending with a line break, followed by each preserved block in its AGENTS.md order, each preceded by one empty line and followed by a line break.
@@ -194,6 +195,9 @@ Objects per command:
 - agents-canonical
 - duplicate-definition
 - unresolved-reference
+- tasks-recognized
+- task-entry-form
+- definition-form
 
 ## Functional Requirements
 
@@ -238,6 +242,9 @@ Objects per command:
 - FR-026: repl check MUST exit with code 2 when at least one execution error exists, regardless of violations.
 - FR-055: repl check MUST report a violation of rule duplicate-definition for each identifier defined more than once in its defining document, namely each FR, EL, ERR, AC, UF, or SCR identifier defined by two or more lines in PRODUCT_SPEC.md, and each C identifier defined by two or more lines in ARCHITECTURE.md. Each violation's message MUST contain the identifier and the line numbers of its definitions. repl check MUST NOT evaluate rule duplicate-definition for a document that is absent or unreadable in the working tree.
 - FR-056: repl check MUST report a violation of rule unresolved-reference for each identifier of the forms FR, EL, ERR, AC, UF, SCR, or C that appears in TASKS.md and has no definition in its defining document, namely PRODUCT_SPEC.md for FR, EL, ERR, AC, UF, and SCR identifiers, and ARCHITECTURE.md for C identifiers. Each violation's message MUST contain the identifier and the line number of its first appearance. repl check MUST NOT evaluate rule unresolved-reference when TASKS.md does not exist in the working tree. When PRODUCT_SPEC.md is absent or unreadable, repl check MUST NOT report violations for FR, EL, ERR, AC, UF, and SCR identifiers. When ARCHITECTURE.md is absent or unreadable, repl check MUST NOT report violations for C identifiers.
+- FR-086: repl check MUST report a violation of rule tasks-recognized when TASKS.md exists in the working tree and contains no task. The violation's path MUST be TASKS.md.
+- FR-087: repl check MUST report a violation of rule task-entry-form for each line of TASKS.md outside a fenced code block that starts with `-`, `*`, or `+`, then zero or more spaces, then `[`, and is not a task, and for each task whose task ID is not a T identifier. Each violation's message MUST contain the line number. repl check MUST NOT evaluate rule task-entry-form when TASKS.md is absent or unreadable in the working tree.
+- FR-088: repl check MUST report a violation of rule definition-form for each malformed definition line in PRODUCT_SPEC.md and ARCHITECTURE.md. Each violation's message MUST contain the identifier and the line number. repl check MUST NOT evaluate rule definition-form for a document that is absent or unreadable in the working tree.
 
 ### sync
 
@@ -480,3 +487,9 @@ Objects per command:
 - AC-094: Given a TASKS.md that defines no T-999, when repl task T-999 --json runs, then stdout parses as {"task": null, "definitions": [], "missing": ["T-999"], "errors": []}, no other document is read, and the exit code is 1. (FR-082, FR-085, EL-010)
 - AC-095: Given no argument, the argument FR-001, or the arguments T-001 T-002, when repl task runs, then no file is read, an error line is printed, and the exit code is 2. (ERR-013, EL-010)
 - AC-096: Given an unreadable ARCHITECTURE.md and a task that references C3, when repl task runs for that task, then one execution error line is printed, no line reports C3 as having no definition, and the exit code is 2. (FR-083, EL-010)
+- AC-097: Given a TASKS.md that contains no task, when repl check runs, then one line reports rule tasks-recognized with the path of TASKS.md and the exit code is 1. (FR-086, FR-025, EL-003)
+- AC-098: Given a TASKS.md containing the line `- [x]T-001 Build` on line N, when repl check runs, then one line reports rule task-entry-form with N in its message. (FR-087, EL-003)
+- AC-099: Given a TASKS.md containing the task `- [ ] TASK-1 Build` on line N, when repl check runs, then one line reports rule task-entry-form with N in its message. (FR-087, EL-003)
+- AC-100: Given a PRODUCT_SPEC.md containing `- **FR-001**: text` on line N, when repl check runs, then one line reports rule definition-form, and the message contains FR-001 and N. (FR-088, EL-003)
+- AC-101: Given an ARCHITECTURE.md containing `## C3 Rule Evaluator` on line N, when repl check runs, then one line reports rule definition-form, and the message contains C3 and N. (FR-088, EL-003)
+- AC-102: Given a project whose documents use only definition lines and task entries, when repl check runs, then no line reports rules tasks-recognized, task-entry-form, or definition-form. (FR-086, FR-087, FR-088, EL-003)

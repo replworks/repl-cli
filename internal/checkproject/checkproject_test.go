@@ -110,7 +110,7 @@ func TestRunReportsMissingDocumentsInOrder(t *testing.T) {
 }
 
 func TestRunReportsNoViolationWhenEveryDocumentExists(t *testing.T) {
-	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", ""))
+	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n"))
 
 	outcome := coord.Run(baseBranch)
 
@@ -174,7 +174,7 @@ func TestRunObtainsTheCanonicalTextOnce(t *testing.T) {
 }
 
 func TestRunReportsADifferentAgentsMD(t *testing.T) {
-	coord, _ := coordinator(presentDocuments("# local\n", ""))
+	coord, _ := coordinator(presentDocuments("# local\n", "- [ ] T-001 first\n"))
 
 	outcome := coord.Run(baseBranch)
 
@@ -190,7 +190,7 @@ func TestRunReportsADifferentAgentsMD(t *testing.T) {
 }
 
 func TestRunDoesNotReportAnIdenticalAgentsMD(t *testing.T) {
-	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", ""))
+	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n"))
 
 	outcome := coord.Run(baseBranch)
 
@@ -204,6 +204,7 @@ func TestRunDoesNotReportAnAbsentAgentsMD(t *testing.T) {
 	for _, path := range documents[1:] {
 		texts[path] = fact.Present("")
 	}
+	texts[tasksPath] = fact.Present("- [ ] T-001 first\n")
 	coord, _ := coordinator(texts)
 
 	outcome := coord.Run(baseBranch)
@@ -218,7 +219,7 @@ func TestRunDoesNotReportAnAbsentAgentsMD(t *testing.T) {
 
 func TestRunRecordsAFailedCanonicalTextAsAnError(t *testing.T) {
 	failure := errors.New("the canonical source is unreachable")
-	coord, _ := coordinator(presentDocuments("# local\n", ""))
+	coord, _ := coordinator(presentDocuments("# local\n", "- [ ] T-001 first\n"))
 	coord.Source = &fakeSource{canonical: fact.Failed[string](failure)}
 
 	outcome := coord.Run(baseBranch)
@@ -248,7 +249,7 @@ func TestRunReadsTheBaseBranchOnce(t *testing.T) {
 
 func TestRunRecordsAFailedBaseBranchAsAnError(t *testing.T) {
 	failure := errors.New("the base branch main does not exist in the repository")
-	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", ""))
+	coord, _ := coordinator(presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n"))
 	coord.Bases = &fakeBaseReader{texts: map[string]fact.Fact[string]{
 		baseBranch: fact.Failed[string](failure),
 	}}
@@ -268,7 +269,7 @@ func TestRunKeepsTheGatheringOrderOfErrors(t *testing.T) {
 	canonicalFailure := errors.New("the canonical source is unreachable")
 	baseFailure := errors.New("the base branch main does not exist in the repository")
 
-	texts := presentDocuments("", "")
+	texts := presentDocuments("", "- [ ] T-001 first\n")
 	texts[".replworks/ARCHITECTURE.md"] = fact.Failed[string](readFailure)
 	coord, _ := coordinator(texts)
 	coord.Source = &fakeSource{canonical: fact.Failed[string](canonicalFailure)}
@@ -315,7 +316,7 @@ func TestRunDoesNotReportTaskIDsWhenTheBaseHasNoTasks(t *testing.T) {
 }
 
 func TestRunDoesNotReportTaskIDsWhenTheWorkingTreeHasNoTasks(t *testing.T) {
-	texts := presentDocuments("# AGENTS.md\n", "")
+	texts := presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n")
 	texts[tasksPath] = fact.Absent[string]()
 	coord, _ := coordinator(texts)
 	coord.Bases = &fakeBaseReader{texts: map[string]fact.Fact[string]{
@@ -480,7 +481,7 @@ func TestRunDoesNotReportMarksWhenADocumentReadFails(t *testing.T) {
 }
 
 func TestRunDoesNotReportMarksWithoutATaskLedger(t *testing.T) {
-	texts := presentDocuments("# AGENTS.md\n", "")
+	texts := presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n")
 	texts[tasksPath] = fact.Absent[string]()
 	texts[architecture] = fact.Present("## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
@@ -535,7 +536,7 @@ func TestRunDoesNotReportMarksInAgentsOrTasks(t *testing.T) {
 
 func TestRunRecordsAnUnreadableTasksAsAnError(t *testing.T) {
 	readFailure := errors.New("reading .replworks/TASKS.md: permission denied")
-	texts := presentDocuments("# AGENTS.md\n", "")
+	texts := presentDocuments("# AGENTS.md\n", "- [ ] T-001 first\n")
 	texts[tasksPath] = fact.Failed[string](readFailure)
 	texts[architecture] = fact.Present("## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
