@@ -1,5 +1,15 @@
 # Release Notes
 
+## v0.9.1 - 2026-12-04
+
+### What's Changed
+
+* chore: sync AGENTS.md and skills with the canonical source by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/60
+* feat(check): report unrecognizable tasks and definitions (T-037) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/61
+* docs: describe the check rules in README and repl check help by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/62
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.9.0...v0.9.1
+
 ## v0.9.0 - 2026-12-03
 
 ### What's Changed
