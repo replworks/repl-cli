@@ -15,7 +15,8 @@ INPUT
 
 STOP CONDITIONS
 Default is to write the document. Ask only when no document can be
-written without choosing between materially different products.
+written without choosing between materially different products,
+or when the Design Brief is incomplete.
 
 ASK only if the gap meets one of these:
 - Two statements in the input contradict each other and neither is
@@ -24,15 +25,19 @@ ASK only if the gap meets one of these:
   purpose cannot be determined from the input.
 - The input leaves open a choice that changes which screens or
   commands exist.
+- The product has a graphical UI and the input does not state an item
+  of the Design Brief (see DESIGN BRIEF RULES).
 
 RESOLVE YOURSELF (never ask) everything else, including:
 - States, empty states, loading states, error behavior, validation,
-  confirmation behavior, navigation, and element arrangement that
-  follow from the stated behavior.
+  confirmation behavior, and navigation that follow from the stated
+  behavior.
 - Platform, performance, data retention, accessibility: write "None stated."
 - Behavior with several reasonable outcomes: choose the minimal one
   that adds no new feature, screen, or input.
-- Wording, copy, and visual details: human-owned, never ask.
+- Exact wording, copy, and visual details: human-owned, never ask.
+- Platform guideline for a native platform: the official guideline
+  listed in DESIGN BRIEF RULES.
 
 Rules:
 - If ASK items exist: output ONLY one numbered list, maximum 10
@@ -42,6 +47,8 @@ Rules:
 - Mark exactly one candidate as "Recommended" on every question.
   The recommended candidate MUST be the minimal option that adds
   no new feature, screen, or input beyond what the input states.
+  For a Design Brief question, the recommended candidate MUST be
+  the one that best fits the product's purpose and users.
 - If no candidate is clearly more minimal, mark the one that keeps
   the product closest to the input's stated behavior.
 - I may reply with only the question numbers that differ from the
@@ -71,8 +78,12 @@ SCOPE BOUNDARY
   never as storage technology.
 - Human-owned. MUST NOT specify:
   wording, copy, translations, images,
-  visual styling (colors, typography, spacing, visual polish).
+  layout (placement, grouping, visual hierarchy),
+  visual styling (colors, typography, spacing, visual polish),
+  except the direction recorded in the Design Brief.
   Specify which content slots exist and what each is for, not their content.
+  MUST NOT fix the number or form of content slots in an element
+  unless the input states it.
 - Business outcomes (revenue, user counts, conversion, growth, market targets)
   are out of scope. MUST NOT include them anywhere in the document.
 - MUST NOT add features that were not discussed.
@@ -81,7 +92,8 @@ USER INTERFACE RULES
 For every surface the user interacts with:
 - Screens: give each a stable ID (SCR-001, ...), its purpose, and the elements on it.
 - Elements: for each, its purpose and what the user can do with it.
-- Arrangement: relative placement, grouping, and hierarchy only.
+- Order: only when the input states it, or when order is product behavior
+  (sort order, sequence of steps, form field order).
 - States: every state that applies (initial, empty, loading, populated, error,
   disabled) and what is shown in each.
 - Navigation: for each trigger, the destination.
@@ -91,6 +103,26 @@ For non-graphical products (e.g. command-line):
 - Every command, option, input, and the structure of output that users
   or other programs rely on, and exit behavior.
   MUST NOT specify exact output wording unless programs depend on it.
+
+DESIGN BRIEF RULES
+Only for products with a graphical UI. The Design Brief gives the
+implementing agent a direction for layout, visual design, and copy.
+It records direction, not values. Items:
+- Platform guideline: the official design guideline for each platform
+  the product runs on: Apple Human Interface Guidelines (iOS, iPadOS,
+  macOS, watchOS, visionOS), Material Design 3 (Android),
+  Fluent 2 (Windows). For the web, the guideline the human chooses,
+  or "None stated."
+- Concept: what the product feels like, in one or two sentences.
+- Tone of voice: how the copy speaks to the user.
+- Visual mood: the impression the visual design gives.
+- References: products or sites whose look to follow, or "None stated."
+- Avoid: looks and phrasing to avoid, or "None stated."
+Rules:
+- Each item records the answer the human gave or accepted.
+- MUST NOT give exact copy, color values, fonts, or sizes.
+- The Design Brief is direction, not requirements.
+  MUST NOT reference it from Functional Requirements or Acceptance Criteria.
 
 REQUIREMENT RULES
 - Give every Functional Requirement a stable ID (FR-001, FR-002, ...).
@@ -120,6 +152,7 @@ The document must include, in this order:
 - Constraints
 - External Systems
 - User Interface
+- Design Brief (graphical UI only)
 - Functional Requirements
 - User Flows
 - Error Conditions
@@ -143,6 +176,7 @@ STYLE
   in one bullet.
 - Use only "MUST" and "MUST NOT" for requirements.
   MUST NOT use "should", "may", "can", "ideally", "preferably".
+  Exception: the Design Brief is written as plain descriptive bullets.
 - MUST NOT use vague terms: "etc.", "and so on", "appropriate", "as needed",
   "fast", "user-friendly", "properly", "similar".
   Enumerate every item explicitly. If the input does not list the items,
@@ -156,7 +190,7 @@ STRUCTURE
 - Flat bullets. Maximum nesting depth: 2.
 - Per screen, use this fixed schema in this order:
   ID / Purpose / Elements (EL-xxx: purpose, user actions) /
-  States / Navigation (trigger -> destination) /
+  Order (if any) / States / Navigation (trigger -> destination) /
   Interactions (action -> observable result)
 - Use "trigger -> result" lines for navigation and interactions.
 - Give IDs to every element (EL-), error condition (ERR-),

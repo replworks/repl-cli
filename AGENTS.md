@@ -182,16 +182,16 @@ If none is named, use the first unchecked task in TASKS.md, from top to bottom.
 
 ## TASK_EXECUTION
 
+`repl` is required. Before the first task of a session, run `repl --version`.
+If `repl` is missing or a command below is unknown, stop and ask the human to install or upgrade it.
+
 For every task:
 
 1. Read TECH_STACK.md in full.
-2. Read the task definition and the definitions it references.
-   With `repl` installed: run `repl next --json`, or `repl show <task ID> --json` for a task named by the human.
-   Without `repl`: read the task definition in TASKS.md.
-3. Read PRODUCT_SPEC.md and ARCHITECTURE.md.
-   With `repl` installed: read only the parts the task needs: the definitions from step 2,
+2. Read the task definition and the definitions it references:
+   run `repl next --json`, or `repl task <task ID> --json` for a task named by the human.
+3. Read only the parts of PRODUCT_SPEC.md and ARCHITECTURE.md the task needs: the definitions from step 2,
    `repl show <identifier>... --json` for any other identifier, and each section the task names without an identifier.
-   Without `repl`: read both in full.
 4. Read the whole document whenever the parts you read leave a requirement, a constraint, or a conflict unclear.
 5. If the task touches a domain that is not covered by verified knowledge in PRODUCT_SPEC.md, TECH_STACK.md, or ARCHITECTURE.md: stop. Mark the relevant section UNVERIFIED (see UNVERIFIED_MARK). Do not implement against an UNVERIFIED section. Require explicit human confirmation before continuing.
 6. Implement
@@ -264,6 +264,10 @@ Per task:
 5. Open a PR as the bot account. Assignee: bot account.
 6. Squash merge only after every CI check on the PR has passed.
    Pending is not passed. If no CI is configured, there is no gate.
+   Wait for CI yourself: run `gh pr checks <PR> --watch --fail-fast`
+   in the background and merge when it exits with all checks passed.
+   Do not ask the human to check CI.
+   If a check fails, fix it per TASK_EXECUTION or stop and report.
 7. Pull main and start the next task.
 
 Never commit or merge directly to main.
@@ -392,16 +396,28 @@ reference in the same change; preserve each task's content and completion state.
 ## HUMAN_OWNED_CHANGES
 
 Content and visual design are human-owned.
-They are not specified in PRODUCT_SPEC.md and are not tracked in TASKS.md.
+Their exact values are not specified in PRODUCT_SPEC.md and are not tracked in TASKS.md.
+Their direction is the Design Brief in PRODUCT_SPEC.md.
 
 ```text
 Content:       wording, copy, translations, images, data text
-Visual design: styling, spacing, colors, typography, imagery, visual polish
+Visual design: layout (placement, grouping, visual hierarchy), styling,
+               spacing, colors, typography, imagery, visual polish
 ```
 
 Not human-owned: which screens and elements exist, their purpose,
-their arrangement relative to each other, their states, and their interactions.
+their states, their interactions, and any order PRODUCT_SPEC.md states.
 These are specified in PRODUCT_SPEC.md.
+
+PRODUCT_SPEC.md elements are content requirements, not a page outline.
+An element need not map to one section of the page.
+Elements may be combined, split, or presented visually.
+PRODUCT_SPEC.md sentences are not visible copy.
+
+When a task builds a screen and the human has not provided its content
+or visual design, author them following the Design Brief.
+Follow the Design Brief's platform guideline as closely as possible.
+Deviate only where PRODUCT_SPEC.md requires it.
 
 When the human explicitly asks for such a change in the session:
 
@@ -414,9 +430,8 @@ When the human explicitly asks for such a change in the session:
 5. Show the diff and test results. After explicit human approval, commit, open the PR, and merge by AUTO_RUN steps 4-6 (merge only after CI passes).
 6. Stop.
 
-Never make such changes on your own initiative.
-If a task needs content or styling and none is provided,
-use neutral placeholders and report them when you stop.
+Never change content or visual design that the human provided or
+approved, except when the human asks.
 
 ---
 
