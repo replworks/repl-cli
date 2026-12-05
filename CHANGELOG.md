@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.9.2 - 2026-12-05
+
+### What's Changed
+
+* feat(check): report only UNVERIFIED marks in scope of a newly complete task by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/63
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.9.1...v0.9.2
+
 ## v0.9.1 - 2026-12-04
 
 ### What's Changed
