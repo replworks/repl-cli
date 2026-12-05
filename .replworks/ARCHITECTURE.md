@@ -60,7 +60,7 @@ Command Interface
  ├─ Task Coordinator   → Project Workspace (Read), Definition Locator
  └─ Show Coordinator   → Project Workspace (Read), Definition Locator
 
-Rule Evaluator → Preserved Block Reader
+Rule Evaluator → Preserved Block Reader, Definition Locator (task excerpts, References, definition lines for no-unverified)
 Definition Locator → Task Ledger Reader (Task Entry grammar for T definition lines)
 Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definition Locator → Document Line Classifier
 ```
@@ -232,7 +232,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
   - Find Marks in the classified lines of one document.
   - A heading line is a line outside a fenced block that starts with one to six `#` characters followed by a space.
   - Each occurrence of the UNVERIFIED text within a heading line is one Mark.
-  - Report each Mark with the document path, line number, and heading text.
+  - Report each Mark with the document path, line number, heading text, Marked Section Title, and the line where its Marked Section ends, as defined in PRODUCT_SPEC.md.
 - Inputs: document path, text of the document.
 - Outputs: ordered list of Marks (document order).
 - Ownership boundaries:
@@ -280,7 +280,8 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
     - One violation when the newly complete count is greater than one. Path is TASKS.md.
   - **no-unverified**
     - Precondition: same as task-ids-unchanged, and no Mark list is `Failed`.
-    - One violation per Mark when the newly complete count is at least one, in document order PRODUCT_SPEC.md, TECH_STACK.md, ARCHITECTURE.md, then line number. Path is the document. The message contains the line number.
+    - One violation per Mark in scope of at least one newly complete task, in document order PRODUCT_SPEC.md, TECH_STACK.md, ARCHITECTURE.md, then line number. Path is the document. The message contains the line number and the task ID of the first such task in working ledger order.
+    - A Mark is in scope of a task as defined in PRODUCT_SPEC.md: the task's excerpt from the Definition Locator references, by the Reference grammar, an identifier whose first definition line lies in the Marked Section, or one excerpt line contains both the document's file name and the Marked Section Title.
     - An `Absent` document contributes zero Marks.
   - **agents-canonical**
     - Precondition: working AGENTS.md `Present` and Canonical Text `Present`.
@@ -403,7 +404,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
 ### C19. Definition Locator
 
 - Responsibilities:
-  - Own the identifier forms, the defining document of each form, the definition line forms, the Definition Excerpt boundaries, and the Reference grammar, including `<A> through <B>` ranges, and the Section Reference grammar, all as defined in PRODUCT_SPEC.md.
+  - Own the identifier forms, the defining document of each form, the definition line forms, the Definition Excerpt boundaries, and the Reference grammar, including `<A> through <B>` and `<A> to <B>` ranges, and the Section Reference grammar, all as defined in PRODUCT_SPEC.md.
   - Recognize T definition lines through the Task Entry grammar of the Task Ledger Reader.
   - Given a defining document text and an identifier, return the excerpt of the first definition line with its line number, or not found.
   - Given an excerpt text and the texts of the defining documents that are `Present`, return the distinct References in first-reference order. A range expands, at its position, to the defined identifiers between its endpoints in ascending number order.

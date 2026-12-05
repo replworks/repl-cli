@@ -409,3 +409,14 @@
     - Unit tests cover each rule's positive and negative cases, fenced code block exclusion, and absent or unreadable documents.
     - repl check on this repository reports no violation.
     - make check passes.
+
+- [x] T-038 Report only UNVERIFIED marks in scope of a newly complete task, and accept `to` ranges
+  - Satisfies: PRODUCT_SPEC.md § Inputs (Marked section, Marked section title, Mark in scope of a task, Reference); FR-016; AC-010, AC-011, AC-103 to AC-105; ARCHITECTURE.md § Components (C11, C12, C19), § System Flow
+  - External boundary: no
+  - Acceptance criteria:
+    - repl check reports no-unverified only for marks whose section defines an identifier the newly complete task references, or whose document file name and section title appear on one line of the task excerpt.
+    - The no-unverified message contains the mark's line number and the task ID.
+    - `<A> to <B>` expands like `<A> through <B>` in repl next, repl task, and repl check.
+    - Unit tests cover identifier scope, name scope, nested headings, out-of-scope marks, and `to` ranges.
+    - repl check on this repository reports no violation.
+    - make check passes.
