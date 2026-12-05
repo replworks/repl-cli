@@ -17,7 +17,7 @@ var (
 // References returns the distinct identifiers referenced in excerpt, outside
 // fenced code blocks, in first-reference order, excluding self. docs holds the
 // texts of the defining documents that are present, by path; a range
-// `<A> through <B>` expands to the identifiers of that form defined there
+// `<A> through <B>` or `<A> to <B>` expands to the identifiers of that form defined there
 // whose number lies strictly between A and B, in ascending order.
 func References(excerpt, self string, docs map[string]string) []string {
 	var refs []string
@@ -41,7 +41,7 @@ func References(excerpt, self string, docs map[string]string) []string {
 
 			if i+2 < len(runs) {
 				word, next := runs[i+1], runs[i+2]
-				if line.Text[run[1]:next[0]] == " through " && line.Text[word[0]:word[1]] == "through" {
+				if isRangeWord(line.Text[run[1]:next[0]], line.Text[word[0]:word[1]]) {
 					for _, between := range between(id, line.Text[next[0]:next[1]], docs) {
 						add(between)
 					}
@@ -51,6 +51,12 @@ func References(excerpt, self string, docs map[string]string) []string {
 	}
 
 	return refs
+}
+
+// isRangeWord reports whether gap, the text between two identifiers, is the
+// range word word surrounded by single spaces.
+func isRangeWord(gap, word string) bool {
+	return (word == "through" || word == "to") && gap == " "+word+" "
 }
 
 func between(from, to string, docs map[string]string) []string {

@@ -473,7 +473,7 @@ func TestCheckAgainstTheLiveRepositoryReportsAnUnverifiedMark(t *testing.T) {
 	writeDocuments(t, dir, want)
 	writeTasks(t, dir, "- [ ] T-001 first\n")
 	initRepository(t, dir)
-	writeTasks(t, dir, "- [x] T-001 first\n")
+	writeTasks(t, dir, "- [x] T-001 first\n  - ARCHITECTURE.md 7. Data Flow\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "ARCHITECTURE.md"),
 		"# ARCHITECTURE.md\n\n## 7. Data Flow [UNVERIFIED]\n")
 	t.Chdir(dir)
@@ -490,7 +490,7 @@ func TestCheckAgainstTheLiveRepositoryReportsAnUnverifiedMark(t *testing.T) {
 	}
 
 	lines := errorLines(t, stdout)
-	wantLines := []string{"no-unverified .replworks/ARCHITECTURE.md: UNVERIFIED mark on line 3"}
+	wantLines := []string{"no-unverified .replworks/ARCHITECTURE.md: UNVERIFIED mark on line 3 is in scope of T-001"}
 	if !reflect.DeepEqual(lines, wantLines) {
 		t.Fatalf("stdout = %q, want %q", stdout, wantLines)
 	}

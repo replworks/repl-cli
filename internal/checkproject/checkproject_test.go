@@ -400,7 +400,7 @@ func TestRunDoesNotReportNewlyCompleteTaskWhenTheBaseBranchFails(t *testing.T) {
 }
 
 func TestRunReportsNoUnverifiedMarks(t *testing.T) {
-	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n")
+	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose\n")
 	texts[productSpec] = fact.Present("# PRODUCT_SPEC.md\n\n## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
 	coord.Bases = &fakeBaseReader{texts: map[string]fact.Fact[string]{
@@ -410,7 +410,7 @@ func TestRunReportsNoUnverifiedMarks(t *testing.T) {
 	outcome := coord.Run(baseBranch)
 
 	want := []rule.Violation{
-		{Rule: rule.RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3"},
+		{Rule: rule.RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3 is in scope of T-001"},
 	}
 	if !reflect.DeepEqual(outcome.Violations, want) {
 		t.Fatalf("violations = %v, want %v", outcome.Violations, want)
@@ -421,7 +421,7 @@ func TestRunReportsNoUnverifiedMarks(t *testing.T) {
 }
 
 func TestRunReportsMarksInDocumentOrder(t *testing.T) {
-	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n")
+	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n  - TECH_STACK.md 6. CI; ARCHITECTURE.md 1. Purpose\n")
 	texts[techStackPath] = fact.Present("## 6. CI [UNVERIFIED]\n")
 	texts[architecture] = fact.Present("# ARCHITECTURE.md\n## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
@@ -432,8 +432,8 @@ func TestRunReportsMarksInDocumentOrder(t *testing.T) {
 	outcome := coord.Run(baseBranch)
 
 	want := []rule.Violation{
-		{Rule: rule.RuleNoUnverified, Path: techStackPath, Message: "UNVERIFIED mark on line 1"},
-		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 2"},
+		{Rule: rule.RuleNoUnverified, Path: techStackPath, Message: "UNVERIFIED mark on line 1 is in scope of T-001"},
+		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 2 is in scope of T-001"},
 	}
 	if !reflect.DeepEqual(outcome.Violations, want) {
 		t.Fatalf("violations = %v, want %v", outcome.Violations, want)
@@ -441,7 +441,7 @@ func TestRunReportsMarksInDocumentOrder(t *testing.T) {
 }
 
 func TestRunDoesNotReportMarksFromAnAbsentDocument(t *testing.T) {
-	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n")
+	texts := presentDocuments("# AGENTS.md\n", "- [x] T-001 first\n  - ARCHITECTURE.md 1. Purpose\n")
 	texts[productSpec] = fact.Absent[string]()
 	texts[architecture] = fact.Present("## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
@@ -453,7 +453,7 @@ func TestRunDoesNotReportMarksFromAnAbsentDocument(t *testing.T) {
 
 	want := []rule.Violation{
 		{Rule: rule.RuleDocumentsExist, Path: productSpec, Message: "document does not exist"},
-		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 1"},
+		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 1 is in scope of T-001"},
 	}
 	if !reflect.DeepEqual(outcome.Violations, want) {
 		t.Fatalf("violations = %v, want %v", outcome.Violations, want)
@@ -556,7 +556,7 @@ func TestRunRecordsAnUnreadableTasksAsAnError(t *testing.T) {
 
 func TestRunRecordsAnUnreadableAgentsAsAnError(t *testing.T) {
 	readFailure := errors.New("reading AGENTS.md: permission denied")
-	texts := presentDocuments("", "- [x] T-001 first\n")
+	texts := presentDocuments("", "- [x] T-001 first\n  - ARCHITECTURE.md 1. Purpose\n")
 	texts[agentsPath] = fact.Failed[string](readFailure)
 	texts[architecture] = fact.Present("## 1. Purpose [UNVERIFIED]\n")
 	coord, _ := coordinator(texts)
@@ -567,7 +567,7 @@ func TestRunRecordsAnUnreadableAgentsAsAnError(t *testing.T) {
 	outcome := coord.Run(baseBranch)
 
 	want := []rule.Violation{
-		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 1"},
+		{Rule: rule.RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 1 is in scope of T-001"},
 	}
 	if !reflect.DeepEqual(outcome.Violations, want) {
 		t.Fatalf("violations = %v, want %v: an unreadable AGENTS.md disables agents-canonical only", outcome.Violations, want)
