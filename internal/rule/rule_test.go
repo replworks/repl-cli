@@ -233,8 +233,9 @@ func TestEvaluateReportsRulesInTheFixedOrder(t *testing.T) {
 		Canonical:     fact.Present("# AGENTS.md\n"),
 		WorkingLedger: fact.Present(ledger.New("- [x] T-002 second\n- [x] T-003 third\n")),
 		BaseLedger:    fact.Present(ledger.New("- [ ] T-001 first\n")),
+		TasksText:     fact.Present("- [x] T-002 second\n- [x] T-003 third, ARCHITECTURE.md Purpose\n"),
 		MarkLists: []MarkList{
-			{Path: ".replworks/ARCHITECTURE.md", Marks: fact.Present([]mark.Mark{{Path: ".replworks/ARCHITECTURE.md", Line: 7}})},
+			{Path: ".replworks/ARCHITECTURE.md", Marks: fact.Present([]mark.Mark{{Path: ".replworks/ARCHITECTURE.md", Line: 7, Title: "Purpose", End: 9}})},
 		},
 	}
 
@@ -244,7 +245,7 @@ func TestEvaluateReportsRulesInTheFixedOrder(t *testing.T) {
 		{Rule: RuleDocumentsExist, Path: ".replworks/PRODUCT_SPEC.md", Message: "document does not exist"},
 		{Rule: RuleTaskIDsUnchanged, Path: ".replworks/TASKS.md", Message: "missing task ID T-001"},
 		{Rule: RuleSingleTaskCompletion, Path: ".replworks/TASKS.md", Message: "2 tasks are newly complete"},
-		{Rule: RuleNoUnverified, Path: ".replworks/ARCHITECTURE.md", Message: "UNVERIFIED mark on line 7"},
+		{Rule: RuleNoUnverified, Path: ".replworks/ARCHITECTURE.md", Message: "UNVERIFIED mark on line 7 is in scope of T-003"},
 		{Rule: RuleAgentsCanonical, Path: "AGENTS.md", Message: "AGENTS.md differs from the canonical AGENTS.md"},
 	}
 
@@ -381,54 +382,104 @@ func TestEvaluateDoesNotReportNewlyCompleteForOtherLedgerStates(t *testing.T) {
 	}
 }
 
-func TestEvaluateReportsNoUnverifiedMarks(t *testing.T) {
+func TestEvaluateReportsNoUnverifiedMarksInScopeOfANewlyCompleteTask(t *testing.T) {
+	productSpec := ".replworks/PRODUCT_SPEC.md"
+	techStack := ".replworks/TECH_STACK.md"
 	architecture := ".replworks/ARCHITECTURE.md"
-	facts := Facts{
-		WorkingLedger: fact.Present(ledger.New("- [x] T-001 first\n")),
-		BaseLedger:    fact.Present(ledger.New("- [ ] T-001 first\n")),
-		MarkLists: []MarkList{
-			{Path: ".replworks/PRODUCT_SPEC.md", Marks: fact.Present([]mark.Mark{})},
-			{Path: architecture, Marks: fact.Present([]mark.Mark{{Path: architecture, Line: 12}})},
+	spec := "# Spec\n\n## Payments [UNVERIFIED]\n\n- FR-001: pay\n\n### Card [UNVERIFIED]\n\n- FR-002: card\n\n## Refunds [UNVERIFIED]\n\n- FR-003: refund\n- FR-004: other\n"
+	specMarks := []mark.Mark{
+		{Path: productSpec, Line: 3, Title: "Payments", End: 11},
+		{Path: productSpec, Line: 7, Title: "Card", End: 11},
+		{Path: productSpec, Line: 11, Title: "Refunds", End: 15},
+	}
+	stackMarks := []mark.Mark{
+		{Path: techStack, Line: 5, Title: "3. Contracts", End: 9},
+		{Path: techStack, Line: 9, Title: "Hosting", End: 12},
+	}
+	archMarks := []mark.Mark{{Path: architecture, Line: 4, Title: "C1. Server", End: 8}}
+
+	tests := []struct {
+		name  string
+		tasks string
+		want  []Violation
+	}{
+		{
+			name:  "identifier defined in a nested marked section",
+			tasks: "- [x] T-001 card\n  - Satisfies: FR-002\n",
+			want: []Violation{
+				{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3 is in scope of T-001"},
+				{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 7 is in scope of T-001"},
+			},
+		},
+		{
+			name:  "identifier inside a to range",
+			tasks: "- [x] T-001 refunds\n  - Satisfies: FR-002 to FR-004\n",
+			want: []Violation{
+				{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3 is in scope of T-001"},
+				{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 7 is in scope of T-001"},
+				{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 11 is in scope of T-001"},
+			},
+		},
+		{
+			name:  "document file name and section title on one line",
+			tasks: "- [x] T-001 contracts\n  - Conforms to TECH_STACK.md 3. Contracts\n",
+			want: []Violation{
+				{Rule: RuleNoUnverified, Path: techStack, Message: "UNVERIFIED mark on line 5 is in scope of T-001"},
+			},
+		},
+		{
+			name:  "file name and title on different lines",
+			tasks: "- [x] T-001 hosting\n  - Conforms to TECH_STACK.md\n  - Hosting\n",
+		},
+		{
+			name:  "title fenced in the excerpt",
+			tasks: "- [x] T-001 hosting\n  ```\n  TECH_STACK.md Hosting\n  ```\n",
+		},
+		{
+			name:  "unrelated identifier and section",
+			tasks: "- [x] T-001 other\n  - Satisfies: FR-099; PRODUCT_SPEC.md Inputs\n",
+		},
+		{
+			name:  "first newly complete task in ledger order",
+			tasks: "- [ ] T-001 old\n- [x] T-002 server\n  - ARCHITECTURE.md C1. Server\n- [x] T-003 again\n  - C1\n",
+			want: []Violation{
+				{Rule: RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 4 is in scope of T-002"},
+			},
 		},
 	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			facts := Facts{
+				WorkingLedger: fact.Present(ledger.New(tt.tasks)),
+				BaseLedger:    fact.Present(ledger.New("")),
+				ProductSpec:   fact.Present(spec),
+				Architecture:  fact.Absent[string](),
+				TasksText:     fact.Present(tt.tasks),
+				MarkLists: []MarkList{
+					{Path: productSpec, Marks: fact.Present(specMarks)},
+					{Path: techStack, Marks: fact.Present(stackMarks)},
+					{Path: architecture, Marks: fact.Present(archMarks)},
+				},
+			}
 
-	got := evaluateExcept(facts, RuleTasksRecognized)
+			got := ruleViolations(evaluateExcept(facts, RuleTasksRecognized), RuleNoUnverified)
 
-	want := []Violation{
-		{Rule: RuleNoUnverified, Path: architecture, Message: "UNVERIFIED mark on line 12"},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("violations = %v, want %v", got, want)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("violations = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
 
-func TestEvaluateReportsOneViolationPerMark(t *testing.T) {
-	productSpec := ".replworks/PRODUCT_SPEC.md"
-	techStack := ".replworks/TECH_STACK.md"
-	facts := Facts{
-		WorkingLedger: fact.Present(ledger.New("- [x] T-001 first\n")),
-		BaseLedger:    fact.Present(ledger.New("- [ ] T-001 first\n")),
-		MarkLists: []MarkList{
-			{Path: productSpec, Marks: fact.Present([]mark.Mark{
-				{Path: productSpec, Line: 3},
-				{Path: productSpec, Line: 3},
-				{Path: productSpec, Line: 27},
-			})},
-			{Path: techStack, Marks: fact.Present([]mark.Mark{{Path: techStack, Line: 5}})},
-		},
+// ruleViolations keeps the violations of one rule.
+func ruleViolations(violations []Violation, rule string) []Violation {
+	var kept []Violation
+	for _, v := range violations {
+		if v.Rule == rule {
+			kept = append(kept, v)
+		}
 	}
-
-	got := evaluateExcept(facts, RuleTasksRecognized)
-
-	want := []Violation{
-		{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3"},
-		{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 3"},
-		{Rule: RuleNoUnverified, Path: productSpec, Message: "UNVERIFIED mark on line 27"},
-		{Rule: RuleNoUnverified, Path: techStack, Message: "UNVERIFIED mark on line 5"},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("violations = %v, want %v", got, want)
-	}
+	return kept
 }
 
 func TestEvaluateDoesNotReportNoUnverifiedForOtherStates(t *testing.T) {

@@ -45,7 +45,9 @@ func TestReferencesExpandRanges(t *testing.T) {
 		{"AC-014 through AC-010", []string{"AC-014", "AC-010"}},
 		{"AC-010 through FR-020", []string{"AC-010", "FR-020"}},
 		{"AC-010  through AC-014", []string{"AC-010", "AC-014"}},
-		{"AC-010 to AC-014", []string{"AC-010", "AC-014"}},
+		{"AC-010 to AC-014", []string{"AC-010", "AC-011", "AC-012", "AC-014"}},
+		{"AC-010  to AC-014", []string{"AC-010", "AC-014"}},
+		{"AC-010 into AC-014", []string{"AC-010", "AC-014"}},
 	}
 	for _, tt := range tests {
 		if got := References(tt.excerpt, "", docs); !slices.Equal(got, tt.want) {

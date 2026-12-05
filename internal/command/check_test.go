@@ -796,7 +796,7 @@ func TestCheckReportsAnUnverifiedMark(t *testing.T) {
 	writeDocuments(t, dir, recordedText(t))
 	writeTasks(t, dir, "- [ ] T-001 first\n")
 	initRepository(t, dir)
-	writeTasks(t, dir, "- [x] T-001 first\n")
+	writeTasks(t, dir, "- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "PRODUCT_SPEC.md"), "# PRODUCT_SPEC.md\n\n## 1. Purpose [UNVERIFIED]\n")
 	t.Chdir(dir)
 
@@ -813,7 +813,7 @@ func TestCheckReportsAnUnverifiedMark(t *testing.T) {
 	}
 
 	lines := errorLines(t, stdout)
-	want := []string{"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 3"}
+	want := []string{"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 3 is in scope of T-001"}
 	if !reflect.DeepEqual(lines, want) {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
 	}
@@ -856,7 +856,7 @@ func TestCheckReportsEveryUnverifiedMarkInOrder(t *testing.T) {
 	writeDocument(t, dir, filepath.Join(".replworks", "TECH_STACK.md"), "## 6. CI [UNVERIFIED]\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "ARCHITECTURE.md"),
 		"```\n## In a fence [UNVERIFIED]\n```\n## 7. Data Flow [UNVERIFIED]\n")
-	if err := os.WriteFile(filepath.Join(dir, ".replworks", "TASKS.md"), []byte("- [x] T-001 first\n\nAdd [UNVERIFIED] here.\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".replworks", "TASKS.md"), []byte("- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose; PRODUCT_SPEC.md 2. Scope and; TECH_STACK.md 6. CI; ARCHITECTURE.md 7. Data Flow\n\nAdd [UNVERIFIED] here.\n"), 0o644); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
 	t.Chdir(dir)
@@ -874,11 +874,11 @@ func TestCheckReportsEveryUnverifiedMarkInOrder(t *testing.T) {
 
 	lines := errorLines(t, stdout)
 	want := []string{
-		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 2",
-		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 4",
-		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 4",
-		"no-unverified .replworks/TECH_STACK.md: UNVERIFIED mark on line 1",
-		"no-unverified .replworks/ARCHITECTURE.md: UNVERIFIED mark on line 4",
+		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 2 is in scope of T-001",
+		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 4 is in scope of T-001",
+		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 4 is in scope of T-001",
+		"no-unverified .replworks/TECH_STACK.md: UNVERIFIED mark on line 1 is in scope of T-001",
+		"no-unverified .replworks/ARCHITECTURE.md: UNVERIFIED mark on line 4 is in scope of T-001",
 	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
@@ -890,7 +890,7 @@ func TestCheckDoesNotReportMarksOfAnAbsentDocument(t *testing.T) {
 	writeDocuments(t, dir, recordedText(t))
 	writeTasks(t, dir, "- [ ] T-001 first\n")
 	initRepository(t, dir)
-	writeTasks(t, dir, "- [x] T-001 first\n")
+	writeTasks(t, dir, "- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "PRODUCT_SPEC.md"), "## 1. Purpose [UNVERIFIED]\n")
 	if err := os.Remove(filepath.Join(dir, ".replworks", "TECH_STACK.md")); err != nil {
 		t.Fatalf("setup: %v", err)
@@ -911,7 +911,7 @@ func TestCheckDoesNotReportMarksOfAnAbsentDocument(t *testing.T) {
 	lines := errorLines(t, stdout)
 	want := []string{
 		"documents-exist .replworks/TECH_STACK.md: document does not exist",
-		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 1",
+		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 1 is in scope of T-001",
 	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
@@ -1020,7 +1020,7 @@ func TestCheckKeepsEvaluatedRulesWhenADocumentIsUnreadable(t *testing.T) {
 	writeDocuments(t, dir, recordedText(t))
 	writeTasks(t, dir, "- [ ] T-001 first\n")
 	initRepository(t, dir)
-	writeTasks(t, dir, "- [x] T-001 first\n")
+	writeTasks(t, dir, "- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "PRODUCT_SPEC.md"), "## 1. Purpose [UNVERIFIED]\n")
 	agents := filepath.Join(dir, "AGENTS.md")
 	if err := os.Remove(agents); err != nil {
@@ -1046,7 +1046,7 @@ func TestCheckKeepsEvaluatedRulesWhenADocumentIsUnreadable(t *testing.T) {
 	if len(lines) != 2 {
 		t.Fatalf("stdout = %q, want one violation line and one error line", stdout)
 	}
-	if lines[0] != "no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 1" {
+	if lines[0] != "no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 1 is in scope of T-001" {
 		t.Fatalf("line 1 = %q, want the violation of a readable document", lines[0])
 	}
 	if !strings.HasPrefix(lines[1], "repl: reading AGENTS.md: ") {
@@ -1062,7 +1062,7 @@ func TestCheckPrintsViolationsInRuleOrderBeforeErrors(t *testing.T) {
 	writeDocuments(t, dir, "# stale\n")
 	writeTasks(t, dir, "- [ ] T-001 first\n- [ ] T-002 second\n- [ ] T-003 third\n")
 	initRepository(t, dir)
-	writeTasks(t, dir, "- [x] T-001 first\n- [x] T-002 second\n")
+	writeTasks(t, dir, "- [x] T-001 first\n  - PRODUCT_SPEC.md 1. Purpose\n- [x] T-002 second\n")
 	writeDocument(t, dir, filepath.Join(".replworks", "PRODUCT_SPEC.md"), "# PRODUCT_SPEC.md\n## 1. Purpose [UNVERIFIED]\n")
 	if err := os.Remove(filepath.Join(dir, ".replworks", "TECH_STACK.md")); err != nil {
 		t.Fatalf("setup: %v", err)
@@ -1093,7 +1093,7 @@ func TestCheckPrintsViolationsInRuleOrderBeforeErrors(t *testing.T) {
 		"documents-exist .replworks/TECH_STACK.md: document does not exist",
 		"task-ids-unchanged .replworks/TASKS.md: missing task ID T-003",
 		"single-task-completion .replworks/TASKS.md: 2 tasks are newly complete",
-		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 2",
+		"no-unverified .replworks/PRODUCT_SPEC.md: UNVERIFIED mark on line 2 is in scope of T-001",
 	}
 	if len(lines) != len(want)+1 {
 		t.Fatalf("stdout = %q, want the violations followed by one error line", stdout)

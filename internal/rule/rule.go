@@ -4,6 +4,7 @@ package rule
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -188,8 +189,65 @@ func singleTaskCompletion(facts Facts) []Violation {
 // individually, so duplicate IDs are separate entries. The second result is
 // false when the rule preconditions do not hold.
 func newlyCompleteCount(facts Facts) (int, bool) {
+	ids, ok := newlyComplete(facts)
+	return len(ids), ok
+}
+
+func noUnverified(facts Facts) []Violation {
+	tasks, ok := newlyComplete(facts)
+	if !ok || len(tasks) == 0 {
+		return nil
+	}
+	for _, list := range facts.MarkLists {
+		if list.Marks.IsFailed() {
+			return nil
+		}
+	}
+
+	docs := map[string]string{}
+	for _, text := range []struct {
+		path string
+		fact fact.Fact[string]
+	}{
+		{definition.ProductSpecPath, facts.ProductSpec},
+		{definition.ArchitecturePath, facts.Architecture},
+		{definition.TasksPath, facts.TasksText},
+	} {
+		if text.fact.IsPresent() {
+			docs[text.path] = text.fact.Value()
+		}
+	}
+
+	excerpts := make([]definition.Excerpt, 0, len(tasks))
+	for _, id := range tasks {
+		if task, found := definition.FindTask(id, docs[definition.TasksPath]); found {
+			excerpts = append(excerpts, task)
+		}
+	}
+
+	var violations []Violation
+	for _, list := range facts.MarkLists {
+		if !list.Marks.IsPresent() {
+			continue
+		}
+		for _, m := range list.Marks.Value() {
+			for _, task := range excerpts {
+				if inScope(m, task, docs) {
+					violations = append(violations, Violation{Rule: RuleNoUnverified, Path: list.Path,
+						Message: fmt.Sprintf("UNVERIFIED mark on line %d is in scope of %s", m.Line, task.ID)})
+					break
+				}
+			}
+		}
+	}
+	return violations
+}
+
+// newlyComplete returns the IDs of the newly complete tasks in working ledger
+// order, and false when the ledgers do not allow the comparison.
+func newlyComplete(facts Facts) ([]string, bool) {
 	if !facts.WorkingLedger.IsPresent() || facts.BaseLedger.IsFailed() {
-		return 0, false
+		return nil, false
 	}
 
 	complete := map[string]bool{}
@@ -201,45 +259,40 @@ func newlyCompleteCount(facts Facts) (int, bool) {
 		}
 	}
 
-	count := 0
+	var ids []string
 	for _, entry := range facts.WorkingLedger.Value().Entries {
 		if entry.Complete && !complete[entry.ID] {
-			count++
+			ids = append(ids, entry.ID)
 		}
 	}
-
-	return count, true
+	return ids, true
 }
 
-func noUnverified(facts Facts) []Violation {
-	count, ok := newlyCompleteCount(facts)
-	if !ok || count == 0 {
-		return nil
-	}
-
-	for _, list := range facts.MarkLists {
-		if list.Marks.IsFailed() {
-			return nil
-		}
-	}
-
-	var violations []Violation
-
-	for _, list := range facts.MarkLists {
-		if !list.Marks.IsPresent() {
+// inScope reports whether the mark m is in scope of the task with excerpt
+// task: the task references an identifier whose first definition line lies in
+// the marked section, or one excerpt line names both the mark's document file
+// and the marked section title.
+func inScope(m mark.Mark, task definition.Excerpt, docs map[string]string) bool {
+	text := task.Text()
+	for _, id := range definition.References(text, task.ID, docs) {
+		if definition.DocumentOf(id) != m.Path {
 			continue
 		}
-
-		for _, m := range list.Marks.Value() {
-			violations = append(violations, Violation{
-				Rule:    RuleNoUnverified,
-				Path:    list.Path,
-				Message: fmt.Sprintf("UNVERIFIED mark on line %d", m.Line),
-			})
+		if found, ok := definition.Find(id, docs[m.Path]); ok && found.Line >= m.Line && found.Line < m.End {
+			return true
 		}
 	}
 
-	return violations
+	if m.Title == "" {
+		return false
+	}
+	file := path.Base(m.Path)
+	for _, line := range docline.Classify(text) {
+		if !line.InsideFence && strings.Contains(line.Text, file) && strings.Contains(line.Text, m.Title) {
+			return true
+		}
+	}
+	return false
 }
 
 func agentsCanonical(facts Facts) []Violation {
