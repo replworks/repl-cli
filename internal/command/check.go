@@ -26,7 +26,7 @@ func (r *runner) newCheckCommand() *cobra.Command {
 			"  single-task-completion  at most one task is newly complete\n" +
 			"  no-unverified           no UNVERIFIED mark remains when a task is newly complete\n" +
 			"  agents-canonical        AGENTS.md equals the canonical AGENTS.md\n" +
-			"  duplicate-definition    no identifier is defined twice\n" +
+			"  duplicate-definition    no identifier or task ID is defined twice\n" +
 			"  unresolved-reference    every identifier in TASKS.md is defined\n" +
 			"  tasks-recognized        TASKS.md contains at least one task\n" +
 			"  task-entry-form         task lines use the form \"- [ ] T-001 Title\"\n" +

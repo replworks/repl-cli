@@ -289,8 +289,8 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
     - One violation when the reader reports an unclosed opening line; the message contains that line number. Path is AGENTS.md.
     - Otherwise one violation when the working AGENTS.md and the Expected Text are not exactly equal. Path is AGENTS.md.
   - **duplicate-definition**
-    - Precondition: the defined document's text is `Present` (evaluated per document, PRODUCT_SPEC.md before ARCHITECTURE.md).
-    - A definition line of PRODUCT_SPEC.md matches `^- (FR|EL|ERR|AC)-[0-9]{3}: `; a definition line of ARCHITECTURE.md matches `^### C[0-9]+\. `; lines inside fenced code blocks are not definition lines.
+    - Precondition: the defined document's text is `Present` (evaluated per document, PRODUCT_SPEC.md, then ARCHITECTURE.md, then TASKS.md).
+    - A definition line of PRODUCT_SPEC.md matches `^- (FR|EL|ERR|AC)-[0-9]{3}: `; a definition line of ARCHITECTURE.md matches `^### C[0-9]+\. `; a definition line of TASKS.md is a task entry whose task ID is a T identifier; lines inside fenced code blocks are not definition lines.
     - One violation per identifier defined on two or more lines, in document order, then line number. Path is the document. The message contains the identifier and the ascending line numbers of its definitions.
     - An `Absent` document contributes zero violations. A `Failed` document contributes zero violations and records the failure as an execution error (recorded by the coordinator).
   - **unresolved-reference**

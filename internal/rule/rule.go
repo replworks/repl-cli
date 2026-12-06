@@ -38,7 +38,8 @@ const RuleNoUnverified = "no-unverified"
 const RuleAgentsCanonical = "agents-canonical"
 
 // RuleDuplicateDefinition is reported for each identifier defined more than
-// once in its defining document.
+// once in its defining document, including a task ID on two or more task
+// entries of TASKS.md.
 const RuleDuplicateDefinition = "duplicate-definition"
 
 // RuleUnresolvedReference is reported for each identifier that appears in
@@ -328,12 +329,13 @@ func duplicateDefinition(facts Facts) []Violation {
 	var violations []Violation
 
 	for _, spec := range []struct {
-		path    string
-		pattern *regexp.Regexp
-		text    fact.Fact[string]
+		path  string
+		match func(docline.Line) (string, bool)
+		text  fact.Fact[string]
 	}{
-		{productSpecPath, productSpecDefinition, facts.ProductSpec},
-		{architecturePath, architectureDefinition, facts.Architecture},
+		{productSpecPath, patternDefinition(productSpecDefinition), facts.ProductSpec},
+		{architecturePath, patternDefinition(architectureDefinition), facts.Architecture},
+		{tasksPath, taskDefinition, facts.TasksText},
 	} {
 		if !spec.text.IsPresent() {
 			continue
@@ -344,7 +346,7 @@ func duplicateDefinition(facts Facts) []Violation {
 			if line.InsideFence {
 				continue
 			}
-			id, ok := matchDefinition(spec.pattern, line.Text)
+			id, ok := spec.match(line)
 			if !ok {
 				continue
 			}
@@ -372,6 +374,24 @@ func duplicateDefinition(facts Facts) []Violation {
 	}
 
 	return violations
+}
+
+// patternDefinition returns a matcher of the definition lines whose
+// identifier is the first non-empty group of pattern.
+func patternDefinition(pattern *regexp.Regexp) func(docline.Line) (string, bool) {
+	return func(line docline.Line) (string, bool) {
+		return matchDefinition(pattern, line.Text)
+	}
+}
+
+// taskDefinition matches a task entry whose task ID is a T identifier.
+func taskDefinition(line docline.Line) (string, bool) {
+	id, _, ok := ledger.ParseEntry(line)
+	if !ok || !taskIDForm.MatchString(id) {
+		return "", false
+	}
+
+	return id, true
 }
 
 func matchDefinition(pattern *regexp.Regexp, line string) (string, bool) {

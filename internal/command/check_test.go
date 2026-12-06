@@ -785,7 +785,10 @@ func TestCheckCountsDuplicateTaskIDsAsSeparateEntries(t *testing.T) {
 	}
 
 	lines := errorLines(t, stdout)
-	want := []string{"single-task-completion .replworks/TASKS.md: 2 tasks are newly complete"}
+	want := []string{
+		"single-task-completion .replworks/TASKS.md: 2 tasks are newly complete",
+		"duplicate-definition .replworks/TASKS.md: identifier T-001 is defined on lines 1, 2",
+	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
 	}
@@ -1132,6 +1135,36 @@ func TestCheckReportsADuplicateDefinition(t *testing.T) {
 	lines := errorLines(t, stdout)
 	want := []string{
 		"duplicate-definition .replworks/PRODUCT_SPEC.md: identifier FR-001 is defined on lines 2, 3",
+	}
+	if !reflect.DeepEqual(lines, want) {
+		t.Fatalf("stdout = %q, want %q", stdout, want)
+	}
+	if after := directoryState(t, dir); after != before {
+		t.Fatalf("project directory changed:\nbefore: %s\nafter:  %s", before, after)
+	}
+}
+
+func TestCheckReportsADuplicateTaskID(t *testing.T) {
+	dir := t.TempDir()
+	writeDocuments(t, dir, recordedText(t))
+	writeDocument(t, dir, filepath.Join(".replworks", "TASKS.md"), "# TASKS.md\n- [ ] T-001 First\n- [ ] T-002 Second\n- [ ] T-001 Again\n")
+	initRepository(t, dir)
+	t.Chdir(dir)
+
+	client, _ := servePage(t, string(recordedPage(t)))
+	before := directoryState(t, dir)
+
+	code, stdout, stderr := runCommand(t, client, "check")
+
+	if code != 1 {
+		t.Fatalf("exit code = %d, want 1 (stdout = %q, stderr = %q)", code, stdout, stderr)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	lines := errorLines(t, stdout)
+	want := []string{
+		"duplicate-definition .replworks/TASKS.md: identifier T-001 is defined on lines 2, 4",
 	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Fatalf("stdout = %q, want %q", stdout, want)
