@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.9.3 - 2026-12-06
+
+### What's Changed
+
+* feat(check): report duplicate task IDs in TASKS.md (T-039) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/64
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.9.2...v0.9.3
+
 ## v0.9.2 - 2026-12-05
 
 ### What's Changed
