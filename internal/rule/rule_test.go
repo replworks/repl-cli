@@ -614,6 +614,49 @@ func TestDuplicateDefinitionSkipsAbsentAndFailedDocuments(t *testing.T) {
 	}
 }
 
+func TestEvaluateReportsDuplicateTaskIDs(t *testing.T) {
+	facts := Facts{
+		ProductSpec: fact.Present("- FR-001: one\n- FR-001: two\n"),
+		TasksText: fact.Present("- [x] T-001 First\n- [ ] T-002 Second\n- [ ] T-001 Again\n" +
+			"```\n- [ ] T-002 Fenced\n```\n- [X] T-003 Third\n- [ ] T-003 Third again\n- [ ] T-003 Third once more\n"),
+	}
+
+	got := evaluateExcept(facts, RuleTasksRecognized)
+
+	want := []Violation{
+		{Rule: RuleDuplicateDefinition, Path: productSpecPath, Message: "identifier FR-001 is defined on lines 1, 2"},
+		{Rule: RuleDuplicateDefinition, Path: tasksPath, Message: "identifier T-001 is defined on lines 1, 3"},
+		{Rule: RuleDuplicateDefinition, Path: tasksPath, Message: "identifier T-003 is defined on lines 7, 8, 9"},
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}
+
+func TestDuplicateTaskIDsIgnoresNonTaskEntriesAndUniqueIDs(t *testing.T) {
+	facts := Facts{
+		TasksText: fact.Present("- [ ] T-001 One\n- [ ] T-002 Two\n- [ ] TASK-1 Not a T identifier\n- [ ] TASK-1 Again\n" +
+			"Mentions T-001 in prose.\n  - [ ] T-001 indented\n"),
+	}
+
+	for _, v := range evaluateExcept(facts, RuleTasksRecognized) {
+		if v.Rule == RuleDuplicateDefinition {
+			t.Fatalf("violation = %v, want no duplicate-definition", v)
+		}
+	}
+}
+
+func TestDuplicateTaskIDsSkipsFailedTasks(t *testing.T) {
+	facts := Facts{TasksText: fact.Failed[string](errors.New("permission denied"))}
+
+	for _, v := range evaluateExcept(facts, RuleTasksRecognized) {
+		if v.Rule == RuleDuplicateDefinition {
+			t.Fatalf("violation = %v, want no duplicate-definition", v)
+		}
+	}
+}
+
 func TestEvaluateReportsUnresolvedReferences(t *testing.T) {
 	facts := Facts{
 		TasksText:    fact.Present("- [ ] T-001 references FR-999 and C99 and AC-999\n- [ ] T-002 references AC-001\n"),

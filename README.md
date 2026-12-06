@@ -63,8 +63,10 @@ These commands only read files and send no network request.
 
 `repl check` also reports documents these commands cannot read: a TASKS.md
 with no recognizable task, task lines that are not in the `- [ ] T-001 Title`
-form, and identifiers in PRODUCT_SPEC.md or ARCHITECTURE.md that are not
-written as definition lines (for example `- **FR-001**:` or `## C3 Name`).
+form, identifiers in PRODUCT_SPEC.md or ARCHITECTURE.md that are not
+written as definition lines (for example `- **FR-001**:` or `## C3 Name`), and
+an identifier defined twice, including a task ID on two task lines of TASKS.md
+(`repl next` and `repl task` read only the first).
 
 The canonical AGENTS.md requires `repl`: agents read a task through these
 commands instead of reading the documents in full, and stop to ask the human

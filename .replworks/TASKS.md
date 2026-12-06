@@ -420,3 +420,13 @@
     - Unit tests cover identifier scope, name scope, nested headings, out-of-scope marks, and `to` ranges.
     - repl check on this repository reports no violation.
     - make check passes.
+
+- [x] T-039 Report duplicate task IDs in TASKS.md with repl check
+  - Satisfies: PRODUCT_SPEC.md § Functional Requirements / check (FR-055); AC-106; ARCHITECTURE.md § Components (C12)
+  - External boundary: no
+  - Acceptance criteria:
+    - repl check reports duplicate-definition for each T identifier on two or more task entries of TASKS.md, with the path of TASKS.md and a message containing the identifier and the ascending line numbers of its entries.
+    - TASKS.md violations follow PRODUCT_SPEC.md and ARCHITECTURE.md violations; a task entry in a fenced code block is not counted; an absent or unreadable TASKS.md produces no duplicate-definition violation.
+    - A TASKS.md without duplicate task IDs produces no duplicate-definition violation.
+    - repl check on this repository reports no violation.
+    - make check passes.
