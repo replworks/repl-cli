@@ -24,7 +24,7 @@ jobs:
       matrix:
         # macOS and Windows run only for pushes to main (and releases, through inputs.os).
         # Pull requests run on ubuntu only.
-        os: ${{ fromJSON(inputs.os || (github.event_name == 'push' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest","windows-latest"]')) }}
+        os: ${{ fromJSON(inputs.os || (github.event_name == 'push' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]')) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -73,26 +73,8 @@ jobs:
         run: go test ./...
 
       - name: Live E2E test
-        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
+        if: matrix.os == 'ubuntu-latest'
         run: go test -tags e2e ./...
-
-      - name: TEMP Windows smoke test of repl.exe
-        if: matrix.os == 'windows-latest'
-        shell: pwsh
-        run: |
-          $env:CGO_ENABLED = "0"
-          go build -o "$env:RUNNER_TEMP\repl.exe" ./cmd/repl
-          $p = Join-Path $env:RUNNER_TEMP "proj"
-          New-Item -ItemType Directory $p | Out-Null
-          Set-Location $p
-          git init -q -b main
-          & "$env:RUNNER_TEMP\repl.exe" --version
-          & "$env:RUNNER_TEMP\repl.exe" init
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & "$env:RUNNER_TEMP\repl.exe" sync
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & "$env:RUNNER_TEMP\repl.exe" status
-          Get-ChildItem -Recurse -Force -Name | Where-Object { $_ -notlike '.git*' }
 
   govulncheck:
     name: govulncheck
