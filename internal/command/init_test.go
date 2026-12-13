@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -165,7 +166,8 @@ func TestInitUsesTheCanonicalDocumentAndInstallsTheScriptWithoutSelection(t *tes
 	if err != nil {
 		t.Fatalf("stat ask-human.sh: %v", err)
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	// Windows has no file execute permission (PRODUCT_SPEC.md FR-041, FR-042).
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("ask-human.sh permissions = %o, want an executable file", info.Mode().Perm())
 	}
 }
@@ -220,7 +222,8 @@ func TestInitReplacesAnExistingScriptAndMakesItExecutable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat ask-human.sh: %v", err)
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	// Windows has no file execute permission (PRODUCT_SPEC.md FR-041, FR-042).
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("ask-human.sh permissions = %o, want an executable file", info.Mode().Perm())
 	}
 	content, err := os.ReadFile(filepath.Join(dir, ".replworks/scripts/ask-human.sh"))

@@ -22,9 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runs only for pushes to main (and releases, through inputs.os).
+        # macOS and Windows run only for pushes to main (and releases, through inputs.os).
         # Pull requests run on ubuntu only.
-        os: ${{ fromJSON(inputs.os || (github.event_name == 'push' && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]')) }}
+        os: ${{ fromJSON(inputs.os || (github.event_name == 'push' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]')) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -66,6 +66,8 @@ jobs:
         run: |
           GOOS=darwin GOARCH=arm64 go build ./...
           GOOS=darwin GOARCH=amd64 go build ./...
+          GOOS=windows GOARCH=arm64 go build ./...
+          GOOS=windows GOARCH=amd64 go build ./...
 
       - name: Test
         run: go test ./...

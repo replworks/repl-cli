@@ -9,6 +9,7 @@ builds:
     goos:
       - linux
       - darwin
+      - windows
     goarch:
       - amd64
       - arm64
@@ -21,6 +22,9 @@ builds:
 
 archives:
   - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     name_template: >-
       {{ .ProjectName }}_
       {{- .Version }}_
@@ -46,6 +50,37 @@ homebrew_casks:
           run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ "{{" }}staged_path{{ "}}" }}/repl"]
         end
       end
+
+winget:
+  - name: repl
+    package_identifier: replworks.repl
+    publisher: replworks
+    publisher_url: "https://github.com/replworks"
+    author: Samgu Lee
+    short_description: "A deterministic runtime controller for external AI-driven task execution."
+    homepage: "https://github.com/replworks/{{ .ProjectName }}"
+    license: MIT
+    license_url: "https://github.com/replworks/{{ .ProjectName }}/blob/main/LICENSE"
+    release_notes_url: "https://github.com/replworks/{{ .ProjectName }}/releases/tag/{{ .Tag }}"
+    tags:
+      - cli
+      - ai
+      - agents
+    skip_upload: auto
+    commit_author:
+      name: Samgu Lee
+      email: 2672043+cable8mm@users.noreply.github.com
+    repository:
+      owner: replworks
+      name: winget-pkgs
+      branch: "replworks.repl-{{ .Version }}"
+      token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
 
 checksum:
   name_template: "checksums.txt"

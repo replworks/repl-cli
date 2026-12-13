@@ -13,10 +13,19 @@ five Agent Skills published on repl.net.
 brew install replworks/tap/repl-cli
 ```
 
+On Windows:
+
+```powershell
+winget install replworks.repl
+```
+
 Or download a prebuilt archive from
 [GitHub Releases](https://github.com/replworks/repl-cli/releases) for darwin,
-and linux (amd64, arm64). Linux users can also install the `.deb`
+linux, and windows (amd64, arm64). Linux users can also install the `.deb`
 package from the [replworks APT repository](https://apt.repl.net).
+
+On Windows, `.replworks/scripts/ask-human.sh` needs a bash shell such as
+Git Bash to run.
 
 ## Usage
 
