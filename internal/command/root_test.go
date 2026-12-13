@@ -184,6 +184,7 @@ func directoryState(t *testing.T, dir string) string {
 		if err != nil {
 			return err
 		}
+		rel = filepath.ToSlash(rel)
 		if rel == "." {
 			return nil
 		}
