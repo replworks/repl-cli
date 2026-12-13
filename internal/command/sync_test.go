@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -102,7 +103,8 @@ func TestSyncUsesTheCanonicalDocumentAndInstallsTheScriptWithoutSelection(t *tes
 	if err != nil {
 		t.Fatalf("stat ask-human.sh: %v", err)
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	// Windows has no file execute permission (PRODUCT_SPEC.md FR-041, FR-042).
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("ask-human.sh permissions = %o, want an executable file", info.Mode().Perm())
 	}
 }
@@ -153,7 +155,8 @@ func TestSyncMakesAnExistingAutomaticScriptExecutableWhenReplacingAgents(t *test
 	if err != nil {
 		t.Fatalf("stat ask-human.sh: %v", err)
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	// Windows has no file execute permission (PRODUCT_SPEC.md FR-041, FR-042).
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("ask-human.sh permissions = %o, want an executable file", info.Mode().Perm())
 	}
 }

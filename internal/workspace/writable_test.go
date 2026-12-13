@@ -3,6 +3,7 @@ package workspace
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -75,6 +76,10 @@ func TestMakeExecutablePreservesExistingPermissions(t *testing.T) {
 
 	if err := GrantWrite(New(dir)).MakeExecutable("ask-human.sh"); err != nil {
 		t.Fatalf("MakeExecutable() error = %v, want nil", err)
+	}
+	if runtime.GOOS == "windows" {
+		// Windows has no file execute permission (PRODUCT_SPEC.md FR-041, FR-042).
+		return
 	}
 
 	info, err := os.Stat(path)

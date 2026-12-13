@@ -5,7 +5,7 @@ package skillsproject
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
+	"path"
 
 	"github.com/replworks/repl-cli/internal/fact"
 	"github.com/replworks/repl-cli/internal/skill"
@@ -97,7 +97,7 @@ func (c Coordinator) Run() Outcome {
 }
 
 func (c Coordinator) install(src skill.Source, content string) error {
-	for _, dir := range []string{".claude", ".claude/skills", filepath.Dir(src.Path)} {
+	for _, dir := range []string{".claude", ".claude/skills", path.Dir(src.Path)} {
 		exists := c.Workspace.Exists(dir)
 		switch {
 		case exists.IsFailed():

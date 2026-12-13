@@ -209,7 +209,9 @@ func snapshotTree(t *testing.T, dir string) string {
 		if err != nil {
 			return err
 		}
-		info, err := entry.Info()
+		// Lstat reads the entry itself; on Windows entry.Info() returns
+		// directory metadata cached in the parent listing, which lags behind.
+		info, err := os.Lstat(path)
 		if err != nil {
 			return err
 		}
