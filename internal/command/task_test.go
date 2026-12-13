@@ -106,7 +106,7 @@ func TestTaskWritesNothing(t *testing.T) {
 	runApp(t, "task", "T-001")
 
 	if after := snapshotTree(t, dir); after != before {
-		t.Fatalf("tree changed")
+		t.Fatalf("tree changed:\nbefore %s\nafter  %s", before, after)
 	}
 }
 

@@ -111,7 +111,7 @@ func TestNextWritesNothing(t *testing.T) {
 	runApp(t, "next")
 
 	if after := snapshotTree(t, dir); after != before {
-		t.Fatalf("tree changed")
+		t.Fatalf("tree changed:\nbefore %s\nafter  %s", before, after)
 	}
 }
 
