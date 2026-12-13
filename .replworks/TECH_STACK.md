@@ -77,18 +77,22 @@
   - `go test ./...`
 - GitHub Actions MUST run the verification commands on ubuntu for every push to main and every pull request.
 - GitHub Actions MUST also run the verification commands on the GitHub-hosted macOS runner for every release and every push to main.
+- GitHub Actions MUST also run the verification commands on the GitHub-hosted Windows runner for every release and every push to main.
 - GitHub Actions MUST read the Go version from go.mod.
 - GitHub Actions MUST install the newest patch release of the major.minor version read from go.mod.
 - GitHub Actions MUST run `govulncheck ./...`.
 - Releases MUST be created from git tags `vMAJOR.MINOR.PATCH`.
-- GoReleaser MUST build binaries for darwin and linux, each on amd64 and arm64.
+- GoReleaser MUST build binaries for darwin, linux, and windows, each on amd64 and arm64.
+- GoReleaser MUST package darwin and linux binaries as `.tar.gz` archives and windows binaries as `.zip` archives.
 - GoReleaser MUST publish archives and a checksum file to GitHub Releases.
 - GoReleaser MUST generate `.deb` packages for linux.
 - GoReleaser MUST generate the Homebrew cask.
+- GoReleaser MUST generate the winget manifest with package identifier `replworks.repl` and submit it as a pull request to `microsoft/winget-pkgs`.
 - Distribution channels:
-  - GitHub Releases: darwin and linux binaries.
+  - GitHub Releases: darwin, linux, and windows binaries.
   - APT repository `apt.repl.net` (GitHub Pages of `replworks/apt`): linux `.deb` packages.
   - Homebrew tap `replworks/homebrew-tap`: cask.
+  - winget community repository `microsoft/winget-pkgs`: windows `.zip` archives.
 - Installation MUST NOT require source compilation.
 - `LICENSE` MUST contain the MIT license.
 
@@ -112,5 +116,5 @@
 - Libraries: MUST NOT use go-git, goldmark, testify, gomock, or a YAML/config library.
 - Platform: MUST NOT use cgo.
 - Auth and config: MUST NOT implement GitHub App device flow, token storage, or a configuration file.
-- Distribution: MUST NOT use distribution channels other than GitHub Releases, APT, and Homebrew.
+- Distribution: MUST NOT use distribution channels other than GitHub Releases, APT, Homebrew, and winget.
 - Tooling: MUST NOT use a coverage tool.

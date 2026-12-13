@@ -96,7 +96,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
   - Make no write when required source text is `Failed`.
   - Process items in this order: AGENTS.md, then the `.replworks/` directory, the four authoritative documents, `.replworks/docs/`, `.replworks/docs/IDEAS.md`, `.replworks/docs/PITCHING_SCRIPT.md`, then the helper-script state.
   - Mark an item `skipped` when it is present. Otherwise create it (AGENTS.md with the Canonical Text, directories, and each document as an empty file).
-  - Create the helper-script directory when absent, replace the helper script with Helper Script Text whether absent or present, and ensure it has execute permission.
+  - Create the helper-script directory when absent, replace the helper script with Helper Script Text whether absent or present, and ensure it has execute permission on a platform that has file execute permission.
   - Never modify or delete the human-edited documents after creation; their paths are managed only through create-if-absent operations.
   - Stop at the first write failure.
 - Inputs: Request with the canonical document source, Canonical Text fact, Helper Script Text fact, and Workspace presence facts.
@@ -147,7 +147,7 @@ Task Ledger Reader, Unverified Mark Scanner, Preserved Block Reader, and Definit
   - Ask the Preserved Block Reader for the Expected Text from the local text and Canonical Text. When it reports an unclosed opening line: record an execution error containing that line number and stop before any write.
   - Compare local text and Expected Text for exact equality.
   - When equal: mark `UpToDate` and make no AGENTS.md write.
-  - When different, obtain the difference between local text and Expected Text and replace AGENTS.md with the Expected Text. Whether AGENTS.md is equal or different, replace the helper script with Helper Script Text and ensure execute permission.
+  - When different, obtain the difference between local text and Expected Text and replace AGENTS.md with the Expected Text. Whether AGENTS.md is equal or different, replace the helper script with Helper Script Text and ensure execute permission on a platform that has file execute permission.
   - When replacement fails: keep the computed difference in the Outcome and record an execution error.
 - Inputs: Request with the canonical document source, local AGENTS.md fact, Canonical Text fact, Helper Script Text fact, helper-script presence fact, and the Expected Text result.
 - Outputs: Outcome with AGENTS.md up-to-date/replaced state, optional difference, helper-script created/replaced state, and execution errors.

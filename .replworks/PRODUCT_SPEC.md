@@ -111,6 +111,7 @@
 ## User Interface
 
 - Surface: command line.
+- Platforms: macOS, Linux, and Windows.
 - Screens: None.
 
 ### Commands
@@ -208,13 +209,13 @@ Objects per command:
 
 - FR-001: repl init MUST create AGENTS.md with the content of `https://www.repl.net/documents/agents.md` when AGENTS.md does not exist, without prompting for a selection.
 - FR-002: repl init MUST create the .replworks/ directory in the project directory when it does not exist.
-- FR-003: repl init MUST NOT modify an existing file except that it MUST replace `.replworks/scripts/ask-human.sh` with the exact published response and ensure that it has execute permission.
+- FR-003: repl init MUST NOT modify an existing file except that it MUST replace `.replworks/scripts/ask-human.sh` with the exact published response and ensure that it has execute permission as defined in FR-041.
 - FR-004: repl init MUST NOT create any file or directory other than AGENTS.md, .replworks/, the four documents defined in FR-036, `.replworks/scripts/ask-human.sh` plus its parent directory, and the files and directory defined in FR-043.
 - FR-005: repl init MUST print the path of each item it created.
 - FR-006: repl init MUST print the path of each item it skipped because the item already exists.
 - FR-007: repl init MUST exit with code 0 when it completes, including when it skipped items.
 - FR-036: repl init MUST create .replworks/PRODUCT_SPEC.md, .replworks/TECH_STACK.md, .replworks/ARCHITECTURE.md, and .replworks/TASKS.md as empty files when they do not exist.
-- FR-037: repl init MUST create `.replworks/scripts/ask-human.sh` from the exact response text at `https://www.repl.net/scripts/ask-human.sh` when the file does not exist, and MUST replace the content of an existing file with that response while ensuring that it has execute permission.
+- FR-037: repl init MUST create `.replworks/scripts/ask-human.sh` from the exact response text at `https://www.repl.net/scripts/ask-human.sh` when the file does not exist, and MUST replace the content of an existing file with that response while ensuring that it has execute permission as defined in FR-041.
 - FR-038: repl init MUST NOT prompt for a canonical document selection.
 - FR-043: repl init MUST create `.replworks/docs/` when it does not exist and create empty `.replworks/docs/IDEAS.md` and `.replworks/docs/PITCHING_SCRIPT.md` files when they do not exist. Existing entries MUST be skipped and left unchanged.
 - FR-044: After either human-edited document exists, no repl-cli command MUST modify or delete it.
@@ -259,8 +260,8 @@ Objects per command:
 - FR-045: repl sync MUST keep the content of every preserved block byte for byte.
 - FR-039: repl sync MUST create or replace `.replworks/scripts/ask-human.sh` with the exact published script response on every invocation.
 - FR-040: repl sync MUST replace an existing helper script with the exact published script response, even when AGENTS.md is already up to date.
-- FR-041: The helper script installed by repl init MUST have execute permission whether it is created or replaced.
-- FR-042: The helper script installed by repl sync MUST have execute permission whether it is created or replaced.
+- FR-041: On a platform that has file execute permission, the helper script installed by repl init MUST have execute permission whether it is created or replaced. On Windows, which has no file execute permission, this requirement does not apply.
+- FR-042: On a platform that has file execute permission, the helper script installed by repl sync MUST have execute permission whether it is created or replaced. On Windows, which has no file execute permission, this requirement does not apply.
 - FR-035: repl sync MUST render removed difference lines in red and added difference lines in green when its output is a terminal, and MUST render plain difference lines otherwise.
 
 ### skills sync
@@ -417,7 +418,7 @@ Objects per command:
 - AC-021: Given an AGENTS.md that differs from the expected AGENTS.md, when repl sync runs, then the output contains the line-by-line difference, AGENTS.md equals the expected AGENTS.md, the helper script is replaced with the live source, and the exit code is 0. (FR-027, FR-029 through FR-031, FR-039, FR-040, EL-005)
 - AC-041: Given an empty directory, repl init creates `.replworks/scripts/ask-human.sh` with the exact live script response.
 - AC-042: Given an existing helper script, repl init replaces its content with the exact live script response while leaving an existing AGENTS.md unchanged.
-- AC-043: Given either identical or differing AGENTS.md content, repl sync replaces an existing helper script with the exact live response and ensures execute permission.
+- AC-043: Given either identical or differing AGENTS.md content, repl sync replaces an existing helper script with the exact live response and ensures execute permission as defined in FR-042.
 - AC-044: Given an existing helper script, repl sync replaces its content even when AGENTS.md is already up to date.
 - AC-022: Given that the canonical document or helper script is unreachable, when repl init runs, then no file is created or modified, an error line is printed, and the exit code is 2. (ERR-001, EL-001)
 - AC-023: Given that the canonical document or helper script is unreachable, when repl sync runs, then AGENTS.md is unmodified, an error line is printed, and the exit code is 2. (ERR-001, EL-005)
