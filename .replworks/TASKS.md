@@ -430,3 +430,16 @@
     - A TASKS.md without duplicate task IDs produces no duplicate-definition violation.
     - repl check on this repository reports no violation.
     - make check passes.
+
+- [ ] T-040 Build, verify, and distribute repl for Windows through winget
+  - Satisfies: PRODUCT_SPEC.md § User Interface (Platforms); FR-041; FR-042; AC-043; TECH_STACK.md § 6 Build, packaging, and release rules
+  - External boundary: yes
+  - Acceptance criteria:
+    - GoReleaser builds windows binaries on amd64 and arm64 and packages them as `.zip` archives; darwin and linux archives stay `.tar.gz`.
+    - GoReleaser generates the winget manifest for `replworks.repl` and opens a pull request to `microsoft/winget-pkgs` on release.
+    - GitHub Actions runs the verification commands on the Windows runner for every release and every push to main.
+    - Tests that check execute permission skip that check on Windows only.
+    - `goreleaser check` passes and `goreleaser release --snapshot --clean` produces the windows `.zip` archives and the winget manifest.
+    - On a live Windows machine, the released `repl.exe` runs `repl --version`, `repl init`, and `repl sync` successfully.
+    - README describes installation with winget.
+    - make check passes.
