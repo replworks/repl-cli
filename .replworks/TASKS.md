@@ -320,7 +320,8 @@
     - Unit tests for the Preserved Block Reader, Sync Coordinator, and Rule Evaluator pass.
 
 - [x] T-030 Install Agent Skills with repl skills sync
-  - Satisfies: PRODUCT_SPEC.md § User Interface / Commands (EL-006); § Functional Requirements / skills sync (FR-046 through FR-052); § Functional Requirements / all commands (FR-032, FR-033, FR-034, FR-053, FR-054); § Error Conditions (ERR-009, ERR-010); § Acceptance Criteria (AC-052 through AC-057, AC-031); ARCHITECTURE.md § Components (C6, C15, C16), § Architectural Rules (AR-04, AR-05, AR-06)
+  - Superseded by: T-041
+  - Satisfies: PRODUCT_SPEC.md § Functional Requirements / all commands (FR-032, FR-033, FR-034, FR-053); § Acceptance Criteria (AC-031, AC-055); ARCHITECTURE.md § Components (C6), § Architectural Rules (AR-04, AR-05, AR-06)
   - External boundary: yes
   - Acceptance criteria:
     - The live skill URLs are observed before the command is mocked.
@@ -344,7 +345,7 @@
     - make check passes.
 
 - [x] T-032 Add JSON output to every command
-  - Satisfies: PRODUCT_SPEC.md § User Interface / Commands (EL-007); § User Interface / JSON Output; § Functional Requirements / all commands (FR-057 through FR-063); § Acceptance Criteria (AC-065 through AC-072); ARCHITECTURE.md § Components (C1), § Non-Goals, § Output line content
+  - Satisfies: PRODUCT_SPEC.md § User Interface / Commands (EL-007); § User Interface / JSON Output; § Functional Requirements / all commands (FR-057 through FR-061, FR-063); § Acceptance Criteria (AC-065 through AC-068, AC-070 through AC-072); ARCHITECTURE.md § Components (C1), § Non-Goals, § Output line content
   - External boundary: no
   - Acceptance criteria:
     - Every command supports --json; the object is one compact line and contains no ANSI escape sequences.
@@ -442,4 +443,17 @@
     - `goreleaser check` passes and `goreleaser release --snapshot --clean` produces the windows `.zip` archives and the winget manifest.
     - On a live Windows machine, the released `repl.exe` runs `repl --version`, `repl init`, and `repl sync` successfully.
     - README describes installation with winget.
+    - make check passes.
+
+- [ ] T-041 Remove repl skills sync
+  - Satisfies: PRODUCT_SPEC.md § Functional Requirements / all commands (FR-033, FR-034, FR-053); § Non-Goals; § Error Conditions (ERR-005); § Acceptance Criteria (AC-029, AC-031, AC-055); ARCHITECTURE.md § Architectural Rules (AR-04, AR-05)
+  - External boundary: no
+  - Acceptance criteria:
+    - repl skills and repl skills sync are unknown commands: no file is created, modified, or deleted, one error line is printed, and the exit code is 2.
+    - repl help does not list skills.
+    - No command creates, modifies, or deletes anything under `.claude/`; existing files under `.claude/skills/` are byte-identical after repl init and repl sync.
+    - No command requests a skill URL.
+    - The code and tests that only repl skills sync uses are removed.
+    - README describes installing the Agent Skills from the replworks/repl-skills plugin marketplace and no longer describes repl skills sync.
+    - repl check on this repository reports no violation.
     - make check passes.

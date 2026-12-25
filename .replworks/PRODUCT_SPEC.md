@@ -42,12 +42,6 @@
 - Canonical AGENTS.md document: https://www.repl.net/documents/agents.md
 - Helper script:
   - https://www.repl.net/scripts/ask-human.sh
-- Agent Skills:
-  - https://www.repl.net/skills/repl-product-spec/SKILL.md
-  - https://www.repl.net/skills/repl-tech-stack/SKILL.md
-  - https://www.repl.net/skills/repl-architecture/SKILL.md
-  - https://www.repl.net/skills/repl-tasks/SKILL.md
-  - https://www.repl.net/skills/repl-auto-run/SKILL.md
 - `repl init` and `repl sync` always use the canonical AGENTS.md document and install the helper script from its published source.
 - Authoritative documents: the five files AGENTS.md, .replworks/PRODUCT_SPEC.md, .replworks/TECH_STACK.md, .replworks/ARCHITECTURE.md, .replworks/TASKS.md.
 - Task: an entry in TASKS.md that has a task ID and a completion state.
@@ -83,7 +77,6 @@
 - `.replworks/scripts/ask-human.sh` created or replaced by init and sync.
 - `.replworks/docs/IDEAS.md` and `.replworks/docs/PITCHING_SCRIPT.md` created empty by init when absent.
 - AGENTS.md file replaced by repl sync with the expected AGENTS.md.
-- `.claude/skills/<name>/SKILL.md` created or replaced by repl skills sync.
 
 ## Constraints
 
@@ -95,16 +88,6 @@
   - Relied behavior: serves the canonical AGENTS.md content used by init, sync, and check.
 - https://www.repl.net/scripts/ask-human.sh
   - Relied behavior: serves the exact script content installed by init and sync.
-- https://www.repl.net/skills/repl-product-spec/SKILL.md
-  - Relied behavior: serves the verbatim skill file installed by skills sync for repl-product-spec.
-- https://www.repl.net/skills/repl-tech-stack/SKILL.md
-  - Relied behavior: serves the verbatim skill file installed by skills sync for repl-tech-stack.
-- https://www.repl.net/skills/repl-architecture/SKILL.md
-  - Relied behavior: serves the verbatim skill file installed by skills sync for repl-architecture.
-- https://www.repl.net/skills/repl-tasks/SKILL.md
-  - Relied behavior: serves the verbatim skill file installed by skills sync for repl-tasks.
-- https://www.repl.net/skills/repl-auto-run/SKILL.md
-  - Relied behavior: serves the verbatim skill file installed by skills sync for repl-auto-run.
 - Git repository of the project directory
   - Relied behavior: provides the content of TASKS.md on the base branch.
 
@@ -140,11 +123,6 @@
   - Purpose: replace AGENTS.md with the expected AGENTS.md.
   - Input: none.
   - Output: an indication that AGENTS.md is up to date or a line-by-line difference, plus the helper script's created or replaced state.
-  - Exit: 0 on completion, 2 on execution error.
-- EL-006: repl skills sync
-  - Purpose: create or update the five Agent Skills in the project directory.
-  - Input: none.
-  - Output: one line per skill, containing the skill name, the file path relative to the project directory, and whether the skill file was created, replaced, or is already up to date; one line per execution error.
   - Exit: 0 on completion, 2 on execution error.
 - EL-007: option --json of every command
   - Purpose: print one JSON object instead of text lines.
@@ -184,7 +162,6 @@ Objects per command:
 - repl check: `{"violations": [{"rule": <string>, "path": <string>, "message": <string>}, ...], "errors": [<string>, ...]}` — violations are in the fixed rule order and each message contains the rule-specific required content; errors are in gathering order.
 - repl init: `{"items": [{"path": <string>, "state": "created" | "skipped" | "replaced" | "deleted"}, ...], "errors": [<string>, ...]}` — items are in the processing order defined in ARCHITECTURE.md.
 - repl sync: `{"up_to_date": <boolean>, "diff": [{"kind": "added" | "removed", "line": <string>}, ...], "script": {"path": <string>, "state": "created" | "replaced"} | null, "errors": [<string>, ...]}` — `script` is null when the script step was not reached or its outcome is unknown; diff entries are in the same order as the human difference output.
-- repl skills sync: `{"items": [{"name": <string>, "path": <string>, "state": "created" | "replaced" | "up to date"}, ...], "errors": [<string>, ...]}` — items are in the fixed skill order.
 - repl next: `{"task": <definition> | null, "definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — `task` is null when no incomplete task exists or TASKS.md cannot be read; definitions and missing identifiers are in the order of their first reference in the task excerpt.
 - repl show: `{"definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — definitions and missing identifiers are in the given order.
 - repl task: `{"task": <definition> | null, "definitions": [<definition>, ...], "missing": [<string>, ...], "errors": [<string>, ...]}` — `task` is null when the task has no definition line or TASKS.md cannot be read; `missing` then contains the task ID; definitions and missing identifiers are otherwise in the order of their first reference in the task excerpt.
@@ -264,16 +241,6 @@ Objects per command:
 - FR-042: On a platform that has file execute permission, the helper script installed by repl sync MUST have execute permission whether it is created or replaced. On Windows, which has no file execute permission, this requirement does not apply.
 - FR-035: repl sync MUST render removed difference lines in red and added difference lines in green when its output is a terminal, and MUST render plain difference lines otherwise.
 
-### skills sync
-
-- FR-046: repl skills sync MUST download the skill file for each of the five skills from its published URL and store it byte for byte at `.claude/skills/<name>/SKILL.md`, creating parent directories as needed.
-- FR-047: repl skills sync MUST obtain all five skill files before writing any of them.
-- FR-048: repl skills sync MUST NOT modify a skill file whose content is identical to the downloaded bytes.
-- FR-049: repl skills sync MUST print one line per skill, containing the skill name, the file path relative to the project directory, and whether the skill was created, replaced, or is already up to date.
-- FR-050: repl skills sync MUST stop at the first write failure and report an execution error; skills installed before the failure remain and are reported.
-- FR-051: repl skills sync MUST NOT access any network resource other than the five skill URLs.
-- FR-052: repl skills sync MUST NOT write any file other than the five skill files and their parent directories.
-
 ### next
 
 - FR-064: repl next MUST print the definition excerpt of the next task.
@@ -305,16 +272,14 @@ Objects per command:
 ### all commands
 
 - FR-032: Every command MUST operate only on the project directory.
-- FR-033: repl-cli MUST NOT access any network resource other than the canonical AGENTS.md document, the helper script, and the five skill URLs. Each command MUST request only the addresses its function requires: init and sync request the canonical AGENTS.md document and the helper script URL; check requests only the canonical AGENTS.md document; skills sync requests only the five skill URLs; status, next, show, and task request none.
-- FR-034: Only repl init, repl sync, and repl skills sync MUST write files.
-- FR-053: Every command other than repl skills sync MUST NOT create, modify, or delete anything under `.claude/`.
-- FR-054: repl skills sync MUST NOT create, modify, or delete anything under `.claude/` other than the five skill files and their parent directories.
+- FR-033: repl-cli MUST NOT access any network resource other than the canonical AGENTS.md document and the helper script. Each command MUST request only the addresses its function requires: init and sync request the canonical AGENTS.md document and the helper script URL; check requests only the canonical AGENTS.md document; status, next, show, and task request none.
+- FR-034: Only repl init and repl sync MUST write files.
+- FR-053: Every command MUST NOT create, modify, or delete anything under `.claude/`.
 - FR-057: Every command MUST support the option --json. When given, a command MUST print one JSON object to stdout instead of text lines, MUST NOT emit ANSI escape sequences, and MUST exit with the same code it would exit with text lines. The object MUST contain only the fields defined in User Interface / JSON Output.
 - FR-058: When repl status is given --json, it MUST print {"complete": n, "total": m, "first_incomplete": "ID" | null, "errors": [...]}; first_incomplete is null when every task is complete; total may be 0.
 - FR-059: When repl check is given --json, it MUST print {"violations": [{"rule": ..., "path": ..., "message": ...}, ...], "errors": [...]}; violations in the fixed rule order and errors in gathering order.
 - FR-060: When repl init is given --json, it MUST print {"items": [{"path": ..., "state": "created" | "skipped" | "replaced" | "deleted"}, ...], "errors": [...]}; items in the processing order.
 - FR-061: When repl sync is given --json, it MUST print {"up_to_date": bool, "diff": [{"kind": "added" | "removed", "line": ...}, ...], "script": {"path": ..., "state": "created" | "replaced"} | null, "errors": [...]}; diff entries in the same order as the human difference output.
-- FR-062: When repl skills sync is given --json, it MUST print {"items": [{"name": ..., "path": ..., "state": "created" | "replaced" | "up to date"}, ...], "errors": [...]}; items in the fixed skill order.
 - FR-063: The option --json MUST NOT change the exit code of any command, and MUST NOT change assistance output or ERR-005 handling.
 - FR-076: When repl next is given --json, it MUST print {"task": <definition> | null, "definitions": [...], "missing": [...], "errors": [...]} as defined in User Interface / JSON Output.
 - FR-077: When repl show is given --json, it MUST print {"definitions": [...], "missing": [...], "errors": [...]} as defined in User Interface / JSON Output.
@@ -326,7 +291,6 @@ Objects per command:
 - Flow 2: the user runs repl status -> the user reads the number of complete tasks and the next task ID.
 - Flow 3: the user runs repl check in a continuous integration job -> the job fails when the exit code is not 0.
 - Flow 4: the user runs repl sync -> the user reads the difference -> AGENTS.md equals the expected AGENTS.md and the helper script matches its published source.
-- Flow 5: the user runs repl skills sync -> the user reads one line per skill -> the five skill files exist under .claude/skills/ and match their published sources.
 - Flow 6: an agent runs repl next --json, or repl task <task ID> --json for a task named by the human -> the agent reads the next task and the definitions it references -> the agent runs repl show for any further identifier it needs.
 
 ## Error Conditions
@@ -364,14 +328,6 @@ Objects per command:
   - repl sync MUST NOT modify any file.
   - repl sync MUST print an error line containing the line number of that opening line.
   - repl sync MUST exit with code 2.
-- ERR-009: A skill file cannot be obtained from its published URL when repl skills sync runs.
-  - repl skills sync MUST NOT create or modify any file.
-  - repl skills sync MUST print an error line per skill that could not be obtained.
-  - repl skills sync MUST exit with code 2.
-- ERR-010: A skill file cannot be written when repl skills sync runs.
-  - repl skills sync MUST report the skills that were installed before the failure.
-  - repl skills sync MUST print an error line.
-  - repl skills sync MUST exit with code 2.
 - ERR-011: TASKS.md does not exist in the working tree, or cannot be read, when repl next or repl task runs.
   - repl next or repl task MUST print an error line.
   - repl next or repl task MUST NOT read any other document.
@@ -391,7 +347,7 @@ Objects per command:
 - repl-cli MUST NOT execute AI models.
 - repl-cli MUST NOT store runtime state or project state.
 - repl-cli MUST NOT verify browser tests for graphical-interface tasks.
-- repl skills sync MUST NOT execute the skills it installs.
+- repl-cli MUST NOT install, update, or execute Agent Skills.
 
 ## Acceptance Criteria
 
@@ -429,7 +385,7 @@ Objects per command:
 - AC-028: Given a project directory without AGENTS.md, when repl sync runs, then no file is created, an error line is printed, and the exit code is 2. (ERR-004, EL-005)
 - AC-029: Given an unknown command, when repl-cli runs, then no file is modified, an error line is printed, and the exit code is 2. (ERR-005)
 - AC-030: Given an unknown option, when repl-cli runs, then no file is modified, an error line is printed, and the exit code is 2. (ERR-005)
-- AC-031: Given any command, when it runs, then no network request is sent to any address other than the canonical document URL, the helper script URL, and the five skill URLs; init requests the canonical document and the helper script URL; sync requests neither when AGENTS.md is absent and both otherwise; check requests only the canonical document URL; skills sync requests only the five skill URLs; status requests none. (FR-033)
+- AC-031: Given any command, when it runs, then no network request is sent to any address other than the canonical document URL and the helper script URL; init requests the canonical document and the helper script URL; sync requests neither when AGENTS.md is absent and both otherwise; check requests only the canonical document URL; status requests none. (FR-033)
 - AC-032: Given repl status or repl check, when it runs, then no file is created, modified, or deleted. (FR-012, FR-019, FR-034)
 - AC-033: Given an empty directory, repl init installs the canonical AGENTS.md and helper script without reading stdin, and exits with code 0. (FR-001, FR-002, FR-037, EL-001)
 - AC-034: Given any stdin contents, repl init does not prompt or require a selection and completes according to the canonical source results. (FR-001, FR-038, EL-001)
@@ -446,12 +402,7 @@ Objects per command:
 - AC-049: Given an AGENTS.md whose `<name>` and `</name>` lines appear only inside a fenced code block, indented, or with other text on the same line, when repl sync runs, then AGENTS.md equals the canonical content. (FR-031, EL-005)
 - AC-050: Given an AGENTS.md that equals the expected AGENTS.md, when repl sync runs twice, then AGENTS.md is unmodified and the output indicates that it is up to date both times; when repl check runs, no line reports rule agents-canonical. (FR-017, FR-028, FR-029, EL-003, EL-005)
 - AC-051: Given an AGENTS.md with a block opening line on line N and no following block closing line for the same name, when repl sync runs, then no file is modified, an error line containing N is printed, and the exit code is 2; when repl check runs, one line reports rule agents-canonical with N in its message. (FR-017, ERR-008, EL-003, EL-005)
-- AC-052: Given an empty project directory, when repl skills sync runs, then `.claude/skills/repl-product-spec/SKILL.md` through `.claude/skills/repl-auto-run/SKILL.md` exist, each byte-identical to its published skill file, one line per skill is printed, and the exit code is 0. (EL-006, FR-046, FR-049)
-- AC-053: Given skill files identical to the published bytes, when repl skills sync runs, then no file is created, modified, or deleted, each skill is reported as already up to date, and the exit code is 0. (FR-048, FR-049)
-- AC-054: Given one unreachable skill URL, when repl skills sync runs, then no file is created or modified, one error line per unreachable skill is printed, and the exit code is 2. (ERR-009, FR-047)
-- AC-055: Given any command other than repl skills sync, when it runs, then no file under `.claude/` is created, modified, or deleted. (FR-053)
-- AC-056: Given repl skills sync, when it runs, then the only addresses requested are the five skill URLs. (FR-051)
-- AC-057: Given a mix of identical and differing skill files, when repl skills sync runs, then only the differing files are created or replaced and each skill is reported with its outcome. (FR-046, FR-048, FR-049)
+- AC-055: Given any command, when it runs, then no file under `.claude/` is created, modified, or deleted. (FR-053)
 - AC-058: Given a PRODUCT_SPEC.md in which FR-001 is defined on two lines, when repl check runs, then one line reports rule duplicate-definition with the path, and the message contains FR-001 and both line numbers. (FR-055, FR-018, EL-003)
 - AC-059: Given a TASKS.md containing a reference to AC-999 where PRODUCT_SPEC.md defines no AC-999, when repl check runs, then one line reports rule unresolved-reference with the path, and the message contains AC-999 and the line number of its first appearance. (FR-056, FR-018, EL-003)
 - AC-060: Given a TASKS.md containing a reference to C99 where ARCHITECTURE.md has no C99 component, when repl check runs, then one line reports rule unresolved-reference with the path, and the message contains C99. (FR-056, FR-018, EL-003)
@@ -463,7 +414,6 @@ Objects per command:
 - AC-066: Given a project that violates rule documents-exist, when repl check --json runs, then stdout parses as {"violations": [{"rule": "documents-exist", "path": ".replworks/TASKS.md", "message": "document does not exist"}], "errors": []} in the fixed rule order and the exit code is 1. (EL-007, FR-059, EL-003)
 - AC-067: Given a project that violates no rule, when repl check --json runs, then stdout parses as {"violations": [], "errors": []} and the exit code is 0. (EL-007, FR-059, EL-003)
 - AC-068: Given an empty directory, when repl init --json runs, then stdout parses as {"items": [...]} with every created item reported with state "created", and the exit code is 0. (EL-007, FR-060, EL-001)
-- AC-069: Given identical skill files, when repl skills sync --json runs, then stdout parses as {"items": [...]} in which every item has state "up to date", and the exit code is 0. (EL-007, FR-062, EL-006)
 - AC-070: Given any command, when it is given --json, then the output contains no ANSI escape sequences. (EL-007, FR-057, FR-035)
 - AC-071: Given --json, when repl help or repl version runs, then the output is the same as without --json. (EL-007, FR-063)
 - AC-072: Given an AGENTS.md that differs from the expected AGENTS.md, when repl sync --json runs, then stdout parses as {"up_to_date": false, "diff": [...], "script": {"path": ".replworks/scripts/ask-human.sh", "state": "created" | "replaced"}} and the exit code is 0. (EL-007, FR-061, EL-005)
