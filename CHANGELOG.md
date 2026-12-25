@@ -1,5 +1,25 @@
 # Release Notes
 
+## v0.11.0 - 2026-12-25
+
+### Breaking change
+
+`repl skills sync` is removed. Install the Agent Skills once from [replworks/repl-skills](https://github.com/replworks/repl-skills) instead:
+
+```sh
+claude plugin marketplace add replworks/repl-skills
+claude plugin install repl@repl-skills
+```
+For Codex, Cursor, and other agents: `npx skills add replworks/repl-skills -g`. Then remove old copies, the `repl-*` directories under `.claude/skills/` of each project.
+
+### What's Changed
+
+* docs: drop repl skills sync from the specification and add T-041 by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/68
+* feat!: remove repl skills sync (T-041) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/69
+* chore: remove project copies of the repl skills by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/replworks/repl-cli/pull/70
+
+**Full Changelog**: https://github.com/replworks/repl-cli/compare/v0.10.0...v0.11.0
+
 ## v0.9.3 - 2026-12-06
 
 ### What's Changed
