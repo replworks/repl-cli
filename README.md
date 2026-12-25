@@ -4,8 +4,7 @@ Command-line program for REPL Works projects.
 
 `repl` installs the canonical AGENTS.md into a project directory, reports task
 progress read from TASKS.md, verifies a project against a fixed set of rules,
-replaces a project's AGENTS.md with the canonical AGENTS.md, and installs the
-five Agent Skills published on repl.net.
+and replaces a project's AGENTS.md with the canonical AGENTS.md.
 
 ## Install
 
@@ -34,7 +33,6 @@ repl init          # create AGENTS.md and the .replworks documents
 repl status        # report task progress from .replworks/TASKS.md
 repl check         # verify the project against the project rules
 repl sync          # replace AGENTS.md with the canonical AGENTS.md
-repl skills sync   # install or update the five Agent Skills in .claude/skills/
 repl next          # print the next task and the definitions it references
 repl task T-001    # print the given task and the definitions it references
 repl show FR-001   # print the definitions of the given identifiers
@@ -83,14 +81,27 @@ to install or upgrade `repl` when it is missing or a command is unknown.
 
 ## Agent Skills
 
-Agent Skills are SKILL.md packages that AI agents can load on demand.
-`repl skills sync` downloads the five skills published on repl.net and installs
-them byte for byte under `.claude/skills/` of the project directory. Run it
-once after `repl init` and again whenever you want the skills refreshed:
+Agent Skills are SKILL.md packages that AI agents can load on demand. The five
+REPL Works skills are published in
+[replworks/repl-skills](https://github.com/replworks/repl-skills) as a plugin
+marketplace. Install them once and every project can use them.
+
+Claude Code:
 
 ```sh
-repl skills sync
+claude plugin marketplace add replworks/repl-skills
+claude plugin install repl@repl-skills
 ```
+
+Codex, Cursor, and other agents:
+
+```sh
+npx skills add replworks/repl-skills -g
+```
+
+Earlier versions of `repl` installed the skills into each project. Remove those
+copies, the `repl-*` directories under `.claude/skills/`, so that an agent does
+not load an outdated one.
 
 Skills included: `repl-product-spec`, `repl-tech-stack`, `repl-architecture`,
 `repl-tasks`, `repl-auto-run`.

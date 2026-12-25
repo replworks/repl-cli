@@ -25,13 +25,6 @@ func TestCommandsRequestOnlyTheCanonicalSource(t *testing.T) {
 		{name: "task", args: []string{"task", "T-001"}, documents: true},
 		{name: "check", documents: true, wantRequests: []string{canon.SourceURL}},
 		{name: "sync", agents: "# stale\n", documents: true, wantRequests: []string{canon.SourceURL, string(canon.AskHumanScript)}},
-		{name: "skills sync", args: []string{"skills", "sync"}, wantRequests: []string{
-			"https://www.repl.net/skills/repl-product-spec/SKILL.md",
-			"https://www.repl.net/skills/repl-tech-stack/SKILL.md",
-			"https://www.repl.net/skills/repl-architecture/SKILL.md",
-			"https://www.repl.net/skills/repl-tasks/SKILL.md",
-			"https://www.repl.net/skills/repl-auto-run/SKILL.md",
-		}},
 	}
 
 	for _, tt := range tests {

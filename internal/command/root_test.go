@@ -239,3 +239,95 @@ func TestUnknownCommandWithJSONPrintsTheTextErrorLine(t *testing.T) {
 		t.Fatalf("stderr = %q, want the repl error line", stderr)
 	}
 }
+
+func TestSkillsIsAnUnknownCommand(t *testing.T) {
+	for _, args := range [][]string{{"skills"}, {"skills", "sync"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			dir := t.TempDir()
+			t.Chdir(dir)
+
+			client, transport := servePage(t, "# AGENTS.md\n")
+
+			code, stdout, stderr := runCommand(t, client, args...)
+
+			if code != 2 {
+				t.Fatalf("exit code = %d, want 2", code)
+			}
+			if stdout != "" {
+				t.Fatalf("stdout = %q, want empty", stdout)
+			}
+			lines := errorLines(t, stderr)
+			if len(lines) != 1 || !strings.Contains(lines[0], `unknown command "skills"`) {
+				t.Fatalf("stderr = %q, want one unknown command line", stderr)
+			}
+			if requests := transport.requested(); len(requests) != 0 {
+				t.Fatalf("requests = %q, want none", requests)
+			}
+			if after := directoryState(t, dir); after != "" {
+				t.Fatalf("project directory = %q, want it empty", after)
+			}
+		})
+	}
+}
+
+func TestHelpDoesNotListSkills(t *testing.T) {
+	code, stdout, stderr := runApp(t, "help")
+
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr = %q)", code, stderr)
+	}
+	if strings.Contains(strings.ToLower(stdout), "skill") {
+		t.Fatalf("stdout = %q, want no mention of skills", stdout)
+	}
+}
+
+func TestCommandsLeaveTheClaudeDirectoryUntouched(t *testing.T) {
+	commands := [][]string{
+		{"init"}, {"status"}, {"check"}, {"sync"}, {"next"}, {"task", "T-001"}, {"show", "T-001"},
+	}
+
+	for _, installed := range []bool{true, false} {
+		for _, args := range commands {
+			name := strings.Join(args, " ")
+			if !installed {
+				name += " without .claude"
+			}
+			t.Run(name, func(t *testing.T) {
+				dir := t.TempDir()
+				claude := filepath.Join(dir, ".claude")
+				writeDocuments(t, dir, "# stale\n")
+				if installed {
+					skill := filepath.Join(claude, "skills", "repl-tasks")
+					if err := os.MkdirAll(skill, 0o755); err != nil {
+						t.Fatalf("setup: %v", err)
+					}
+					if err := os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("old copy\n"), 0o644); err != nil {
+						t.Fatalf("setup: %v", err)
+					}
+				}
+				initRepository(t, dir)
+				t.Chdir(dir)
+
+				var before string
+				if installed {
+					before = directoryState(t, claude)
+				}
+
+				client, _ := servePage(t, "# AGENTS.md\n")
+				if code, stdout, stderr := runCommand(t, client, args...); code == 2 {
+					t.Fatalf("exit code = 2 (stdout = %q, stderr = %q)", stdout, stderr)
+				}
+
+				if !installed {
+					if _, err := os.Stat(claude); !os.IsNotExist(err) {
+						t.Fatalf(".claude exists, want it absent (err = %v)", err)
+					}
+					return
+				}
+				if after := directoryState(t, claude); after != before {
+					t.Fatalf(".claude changed:\nbefore: %s\nafter:  %s", before, after)
+				}
+			})
+		}
+	}
+}
