@@ -445,7 +445,7 @@
     - README describes installation with winget.
     - make check passes.
 
-- [ ] T-041 Remove repl skills sync
+- [x] T-041 Remove repl skills sync
   - Satisfies: PRODUCT_SPEC.md § Functional Requirements / all commands (FR-033, FR-034, FR-053); § Non-Goals; § Error Conditions (ERR-005); § Acceptance Criteria (AC-029, AC-031, AC-055); ARCHITECTURE.md § Architectural Rules (AR-04, AR-05)
   - External boundary: no
   - Acceptance criteria:

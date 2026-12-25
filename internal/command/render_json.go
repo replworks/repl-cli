@@ -10,7 +10,6 @@ import (
 	"github.com/replworks/repl-cli/internal/checkproject"
 	"github.com/replworks/repl-cli/internal/diff"
 	"github.com/replworks/repl-cli/internal/initproject"
-	"github.com/replworks/repl-cli/internal/skillsproject"
 	"github.com/replworks/repl-cli/internal/status"
 	"github.com/replworks/repl-cli/internal/syncproject"
 )
@@ -194,42 +193,6 @@ func renderSyncJSON(cmd *cobra.Command, outcome syncproject.Outcome) int {
 		Diff:     difference,
 		Script:   script,
 		Errors:   errorTexts(outcome.Errors),
-	}
-
-	if !encodeJSON(cmd, value) {
-		return 2
-	}
-	if len(outcome.Errors) > 0 {
-		return 2
-	}
-
-	return 0
-}
-
-type skillsItemJSON struct {
-	Name  string `json:"name"`
-	Path  string `json:"path"`
-	State string `json:"state"`
-}
-
-type skillsJSON struct {
-	Items  []skillsItemJSON `json:"items"`
-	Errors []string         `json:"errors"`
-}
-
-func renderSkillsSyncJSON(cmd *cobra.Command, outcome skillsproject.Outcome) int {
-	items := make([]skillsItemJSON, 0, len(outcome.Items))
-	for _, item := range outcome.Items {
-		items = append(items, skillsItemJSON{
-			Name:  item.Name,
-			Path:  item.Path,
-			State: string(item.State),
-		})
-	}
-
-	value := skillsJSON{
-		Items:  items,
-		Errors: errorTexts(outcome.Errors),
 	}
 
 	if !encodeJSON(cmd, value) {
